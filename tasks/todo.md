@@ -147,15 +147,15 @@ lalu "Semua layanan berjalan" dengan dependency urut abjad. `app.dart` merangkai
 layar ini. HTTP tanpa TLS diizinkan hanya di build debug Android.
 
 **Acceptance criteria:**
-- [ ] Widget test: fetcher yang belum selesai → "Memeriksa layanan…"; `Ready(['postgres','redis'])`
+- [x] Widget test: fetcher yang belum selesai → "Memeriksa layanan…"; `Ready(['postgres','redis'])`
       → "Semua layanan berjalan" + `postgres: ok`, `redis: ok`
-- [ ] `usesCleartextTraffic` hanya ada di `android/app/src/debug/AndroidManifest.xml`, tidak di
+- [x] `usesCleartextTraffic` hanya ada di `android/app/src/debug/AndroidManifest.xml`, tidak di
       manifest `main`
 - [ ] Emulator dengan `config/dev.json` → layar menampilkan `postgres` dan `redis` dari API lokal
 
 **Verifikasi:**
-- [ ] `flutter test` lolos
-- [ ] `flutter analyze` → 0 issue
+- [x] `flutter test` lolos
+- [x] `flutter analyze` → 0 issue
 - [ ] Pemeriksaan manual: `pnpm infra:up`, `pnpm dev:api`, lalu `flutter run
       --dart-define-from-file=config/dev.json` → "Semua layanan berjalan"
 
@@ -170,6 +170,15 @@ layar ini. HTTP tanpa TLS diizinkan hanya di build debug Android.
 - `apps/mobile/android/app/src/debug/AndroidManifest.xml`
 
 **Cakupan:** M (6 berkas, satu di antaranya hanya satu atribut)
+
+**Catatan pelaksanaan:**
+- Varian `Unreachable` beserta pemetaan dan tampilannya ikut dibangun di sini supaya `fetchReadiness`
+  tidak punya cabang tanpa hasil. `fetch_readiness_test.dart` juga dibuat di sini.
+- Manifest `main` hasil template tidak punya izin `INTERNET`, jadi build release tidak akan bisa
+  memanggil API. Izin itu ditambahkan ke `android/app/src/main/AndroidManifest.xml`.
+- `App` menerima `http.Client` dari `main.dart`, supaya widget test memakai `MockClient`.
+- Manifest debug hasil merge sudah diperiksa: memuat `INTERNET` dan `usesCleartextTraffic="true"`.
+- **Tertunda:** pemeriksaan di emulator, karena belum ada emulator Android.
 
 ---
 
@@ -212,8 +221,8 @@ jadi `CLIENT_NETWORK` dengan status `0`. Body respons tidak pernah ditulis ke lo
 
 ### T7: Layar menampilkan tidak siap, tidak terjangkau, kontrak dilanggar, dan periksa ulang
 
-**Deskripsi:** Menambahkan varian `NotReady` dan `Unreachable` ke `Readiness`, memetakan
-`DEPENDENCY_UNAVAILABLE` dan error lain di `fetchReadiness` dengan `switch` exhaustive, lalu
+**Deskripsi:** Menambahkan varian `NotReady` ke `Readiness` (`Unreachable` sudah ada sejak T5),
+memetakan `DEPENDENCY_UNAVAILABLE` di `fetchReadiness` dengan `switch` exhaustive, lalu
 menampilkan setiap baris tabel perilaku di spec. `ApiContractError` ditangkap di layar dan
 ditampilkan sebagai pesan kontrak. Tombol **Periksa ulang** dan tarik-untuk-muat-ulang memanggil
 fetcher lagi.

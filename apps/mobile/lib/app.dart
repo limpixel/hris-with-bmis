@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'core/config/app_config.dart';
+import 'core/http/api_client.dart';
+import 'features/system_status/data/fetch_readiness.dart';
+import 'features/system_status/presentation/system_status_screen.dart';
 
 final _theme = ThemeData(colorSchemeSeed: Colors.indigo);
 
 class App extends StatelessWidget {
-  const App({super.key, required this.config});
+  App({super.key, required AppConfig config, required http.Client httpClient})
+    : _apiClient = ApiClient(httpClient: httpClient, origin: config.apiOrigin);
 
-  final AppConfig config;
+  final ApiClient _apiClient;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'HRIS',
       theme: _theme,
-      home: Scaffold(appBar: AppBar(title: const Text('HRIS'))),
+      home: SystemStatusScreen(fetchReadiness: () => fetchReadiness(_apiClient)),
     );
   }
 }

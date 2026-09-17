@@ -68,7 +68,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 ### Fase 2: Jalur siap, ujung ke ujung
 
 - [x] T4: Klien HTTP jalur sukses dan pelanggaran kontrak (S)
-- [ ] T5: Layar status menampilkan "Semua layanan berjalan" dari API lokal di emulator (M)
+- [x] T5: Layar status menampilkan "Semua layanan berjalan" dari API lokal di emulator (M)
 
 ### Titik Pemeriksaan B: Irisan ujung ke ujung
 
