@@ -6,6 +6,10 @@ Future<Readiness> fetchReadiness(ApiClient client) async {
   final result = await client.getJson('/readyz', _decodeDependencies);
   return switch (result) {
     ApiSuccess(:final data) => Ready(data),
+    ApiFailure(:final error) when error.code == 'DEPENDENCY_UNAVAILABLE' => NotReady(
+      failing: [for (final detail in error.details) detail.field],
+      requestId: error.requestId,
+    ),
     ApiFailure(:final error) => Unreachable(message: error.message, requestId: error.requestId),
   };
 }

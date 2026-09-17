@@ -228,18 +228,20 @@ ditampilkan sebagai pesan kontrak. Tombol **Periksa ulang** dan tarik-untuk-muat
 fetcher lagi.
 
 **Acceptance criteria:**
-- [ ] `fetch_readiness_test.dart`: 200 → `Ready` urut abjad; 503 `DEPENDENCY_UNAVAILABLE` →
+- [x] `fetch_readiness_test.dart`: 200 → `Ready` urut abjad; 503 `DEPENDENCY_UNAVAILABLE` →
       `NotReady` dengan nama dependency dan request ID; error lain → `Unreachable`
-- [ ] Widget test: tiap kondisi (tidak siap, tidak terjangkau, kontrak dilanggar) menampilkan teks
+- [x] Widget test: tiap kondisi (tidak siap, tidak terjangkau, kontrak dilanggar) menampilkan teks
       dari spec dan request ID bila ada; **Periksa ulang** memanggil fetcher lagi dan menampilkan
       hasil baru
 - [ ] Kriteria keberhasilan 5 di spec lolos di emulator
 
 **Verifikasi:**
-- [ ] `flutter test` lolos
-- [ ] `flutter analyze` → 0 issue
+- [x] `flutter test` lolos
+- [x] `flutter analyze` → 0 issue
 - [ ] Pemeriksaan manual: `docker compose stop redis` → tidak siap (`redis`); `docker compose start
       redis` → **Periksa ulang** → siap; hentikan API → tidak terjangkau
+      — **tertunda:** belum ada emulator Android. Semua kondisi tercakup widget test dengan fetcher
+      palsu, dan klien HTTP diuji dengan `MockClient`.
 
 **Ketergantungan:** T5, T6
 

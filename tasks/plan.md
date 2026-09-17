@@ -79,7 +79,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 ### Fase 3: Jalur gagal
 
 - [x] T6: Klien HTTP jalur gagal: envelope, body bukan JSON, timeout, jaringan (S) — paralel dengan T5
-- [ ] T7: Layar menampilkan tidak siap, tidak terjangkau, kontrak dilanggar, dan periksa ulang (M)
+- [x] T7: Layar menampilkan tidak siap, tidak terjangkau, kontrak dilanggar, dan periksa ulang (M)
 
 ### Titik Pemeriksaan C: Perilaku lengkap
 

@@ -63,4 +63,51 @@ void main() {
 
     await expectLater(fetchReadiness(client), throwsA(isA<ApiContractError>()));
   });
+
+  test('reports not ready with the failing dependencies when one is unavailable', () async {
+    final client = clientRespondingWith(
+      http.Response(
+        jsonEncode({
+          'error': {
+            'code': 'DEPENDENCY_UNAVAILABLE',
+            'message': 'A dependency is unavailable',
+            'details': [
+              {'field': 'redis', 'code': 'UNREACHABLE'},
+            ],
+            'request_id': 'req-7',
+          },
+        }),
+        503,
+      ),
+    );
+
+    final readiness = await fetchReadiness(client);
+
+    expect(
+      readiness,
+      isA<NotReady>()
+          .having((notReady) => notReady.failing, 'failing', ['redis'])
+          .having((notReady) => notReady.requestId, 'requestId', 'req-7'),
+    );
+  });
+
+  test('reports unreachable with the API message for any other error code', () async {
+    final client = clientRespondingWith(
+      http.Response(
+        jsonEncode({
+          'error': {'code': 'INTERNAL', 'message': 'Internal error', 'request_id': 'req-8'},
+        }),
+        500,
+      ),
+    );
+
+    final readiness = await fetchReadiness(client);
+
+    expect(
+      readiness,
+      isA<Unreachable>()
+          .having((unreachable) => unreachable.message, 'message', 'Internal error')
+          .having((unreachable) => unreachable.requestId, 'requestId', 'req-8'),
+    );
+  });
 }
