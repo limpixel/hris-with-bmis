@@ -64,7 +64,7 @@ func run() error {
 		WriteTimeout: 3 * time.Second,
 	})
 
-	srv := httpapi.NewServer(cfg.HTTPAddr, router.New(rdb, db, logger), logger)
+	srv := httpapi.NewServer(cfg.HTTPAddr, router.New(rdb, db, logger, cfg.APIDocsEnabled), logger)
 	serveErr := make(chan error, 1)
 	go func() {
 		logger.Info("http server listening", "addr", cfg.HTTPAddr, "env", cfg.Env)

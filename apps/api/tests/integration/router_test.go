@@ -126,7 +126,7 @@ func newAPI(t *testing.T, target target) *httptest.Server {
 		t.Fatalf("create postgres pool: %v", err)
 	}
 	t.Cleanup(db.Close)
-	srv := httptest.NewServer(router.New(rdb, db, slog.New(slog.DiscardHandler)))
+	srv := httptest.NewServer(router.New(rdb, db, slog.New(slog.DiscardHandler), false))
 	t.Cleanup(srv.Close)
 	return srv
 }
