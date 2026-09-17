@@ -21,9 +21,50 @@ import (
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/migrations"
 )
 
-// scratchDatabase creates an empty database for one test and drops it
-// afterwards, so migration tests never touch the development schema.
+// scratchDatabase opens an empty database for one test through the connection
+// settings the migrate command uses.
 func scratchDatabase(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := database.OpenForMigrations(scratchPostgres(t).url())
+	if err != nil {
+		t.Fatalf("open scratch database: %v", err)
+	}
+	// Registered after the drop, so it runs first: close before dropping.
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close scratch database: %v", err)
+		}
+	})
+	return db
+}
+
+// migratedPostgres returns a scratch database with every embedded migration
+// applied, so tests that change rows never touch the development schema.
+func migratedPostgres(t *testing.T) postgresTarget {
+	t.Helper()
+	target := scratchPostgres(t)
+	db, err := database.OpenForMigrations(target.url())
+	if err != nil {
+		t.Fatalf("open scratch database: %v", err)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close migration connection: %v", err)
+		}
+	}()
+	m, err := migrate.New(db, migrations.FS, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("migrate.New() unexpected error: %v", err)
+	}
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatalf("apply migrations: %v", err)
+	}
+	return target
+}
+
+// scratchPostgres creates an empty database for one test and drops it
+// afterwards, so migration tests never touch the development schema.
+func scratchPostgres(t *testing.T) postgresTarget {
 	t.Helper()
 	live := liveTarget(t).postgres
 
@@ -49,17 +90,7 @@ func scratchDatabase(t *testing.T) *sql.DB {
 
 	scratch := live
 	scratch.database = name
-	db, err := database.OpenForMigrations(scratch.url())
-	if err != nil {
-		t.Fatalf("open scratch database: %v", err)
-	}
-	// Registered after the drop, so it runs first: close before dropping.
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Errorf("close scratch database: %v", err)
-		}
-	})
-	return db
+	return scratch
 }
 
 func newMigrator(t *testing.T, db *sql.DB, fsys fstest.MapFS) *migrate.Migrator {
