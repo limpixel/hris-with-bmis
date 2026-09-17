@@ -18,6 +18,8 @@ PostgreSQL, dan Redis.
 │   │   │   ├── migrate/    menjalankan dan memeriksa migration (goose)
 │   │   │   ├── httpapi/    error envelope, middleware, server
 │   │   │   ├── health/     /api/healthz, /api/readyz (handler, dto, route)
+│   │   │   ├── featureflag/ /api/v1/feature-flags dan gerbang flag untuk modul lain
+│   │   │   ├── bugreport/  /api/v1/bug-reports — contoh modul dengan semua lapisan
 │   │   │   ├── apidocs/    /api/v1/docs (Scalar) dan /api/v1/openapi.yaml (handler, route)
 │   │   │   └── router/     susunan route + middleware
 │   │   └── tests/integration/   test dengan PostgreSQL dan Redis sungguhan
@@ -169,4 +171,31 @@ go -C apps/api test -coverpkg=./internal/... ./...
   ([ADR-0003](docs/decisions/0003-flutter-untuk-aplikasi-mobile.md)). Perubahan
   `apps/api/openapi.yaml` pada endpoint yang dipakai mobile harus memperbarui decoder dan test di
   `apps/mobile` dalam merge request yang sama.
+- **Feature flag.** Fitur yang belum siap digerbangi flag di tabel `feature_flags`. API yang
+  menegakkannya; web dan mobile hanya menyembunyikan menu. Alasannya ada di
+  [ADR-0004](docs/decisions/0004-feature-flag-di-database.md), cara pakainya di bagian
+  [Feature flag](#feature-flag).
 - **Rahasia.** `.env` tidak pernah di-commit. Variabel `VITE_*` masuk ke bundle browser, jadi jangan isi dengan rahasia.
+
+## Feature flag
+
+Menyalakan atau mematikan flag berlaku seketika di semua instance API, tanpa restart. Web dan mobile
+menampilkan menunya setelah halaman dimuat ulang atau layar ditarik ke bawah.
+
+```bash
+docker compose exec postgres psql -U hris -d hris   -c "UPDATE feature_flags SET enabled = true, updated_at = now() WHERE key = 'bug_report';"
+```
+
+| Flag | Fitur | Catatan |
+| ---- | ----- | ------- |
+| `bug_report` | Form "Laporkan bug" di web (`/bug-report`) dan mobile (tombol di layar Status sistem), `POST /api/v1/bug-reports` | Endpoint anonim tanpa rate limit dan tanpa `Idempotency-Key`. **Jangan nyalakan di staging atau production** sebelum autentikasi ada. Laporan dibaca dari tabel `bug_reports`. |
+
+Menambah flag baru:
+
+1. `pnpm db:new seed_<nama>_flag`, isi dengan `INSERT INTO feature_flags (key, description) VALUES (...)`.
+   Flag selalu masuk dalam keadaan mati.
+2. Tambahkan konstanta ke `apps/api/internal/featureflag/domain` dan ke `Known()`.
+3. Tambahkan properti boolean ke schema `FeatureFlags` di `apps/api/openapi.yaml`, lalu `pnpm gen:api`.
+4. Di `router.New`, bungkus route modulnya dengan `gate.Require(featureflagdomain.<Nama>)`.
+5. Web: tambahkan ke `featureFlagsSchema` di `src/features/feature-flags/api/fetchFeatureFlags.ts`, lalu
+   `useFeatureFlag('<nama>')`. Mobile: tambahkan field ke `FeatureFlags` dan decoder-nya.
