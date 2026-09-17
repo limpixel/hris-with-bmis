@@ -1,0 +1,4085 @@
+// ERD hris — dibangkitkan dari dump PostgreSQL 18 (24 Agustus 2026), struktur saja.
+// Buka di https://dbdiagram.io atau dbdocs. Ref berwarna oranye = relasi TEBAKAN dari nama kolom (tidak ada constraint di DB).
+
+Project hris {
+  database_type: 'PostgreSQL'
+  Note: '281 tabel, 181 FK deklarasi, 81 relasi tebakan'
+}
+
+Table authorize.menus [headercolor: #3B6FB6] {
+  id bigint [pk]
+  name varchar(191) [not null]
+  order integer [not null]
+  uri varchar(191) [not null]
+  parent_id integer [not null, default: `0`]
+  application_id integer [not null, default: `1`]
+  active bool [not null, default: `true`]
+  permission varchar(191)
+  icon varchar(191)
+}
+
+Table authorize.model_has_permissions [headercolor: #3B6FB6] {
+  permission_id bigint [not null]
+  model_type varchar(191) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (permission_id, model_id, model_type) [pk]
+  }
+}
+
+Table authorize.model_has_roles [headercolor: #3B6FB6] {
+  role_id bigint [not null]
+  model_type varchar(191) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (role_id, model_id, model_type) [pk]
+  }
+}
+
+Table authorize.password_resets [headercolor: #3B6FB6] {
+  email varchar(191) [not null]
+  token varchar(191) [not null]
+  created_at "timestamp(0) without time zone"
+  Note: 'Tanpa primary key'
+}
+
+Table authorize.permissions [headercolor: #3B6FB6] {
+  id bigint [pk]
+  name varchar(191) [not null]
+  guard_name varchar(191) [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+}
+
+Table authorize.role [headercolor: #3B6FB6] {
+  id bigint [pk]
+  role_name varchar
+  superadmin bool
+  description varchar
+  createdby integer
+  createdtime "timestamp(6) without time zone"
+  updatedby integer
+  updatedtime "time(6) without time zone"
+  app integer [note: '1: SIAKANG; 2: Portal; 3: Layanan']
+}
+
+Table authorize.role_has_permissions [headercolor: #3B6FB6] {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+
+  indexes {
+    (permission_id, role_id) [pk]
+  }
+}
+
+Table authorize.role_item [headercolor: #3B6FB6] {
+  id integer [not null, default: `nextval('authorize.role_item_id_seq'::regclass)`]
+  role_id bigint [not null]
+  assignment_id bigint
+  value integer
+  "key" varchar
+  header integer
+  level integer
+  createdby integer
+  createdtime "timestamp(6) without time zone"
+  updatedby integer
+  updatedtime "time(6) without time zone"
+
+  indexes {
+    (id, role_id) [pk]
+  }
+}
+
+Table authorize.roles [headercolor: #3B6FB6] {
+  id bigint [pk]
+  name varchar(191) [not null]
+  guard_name varchar(191) [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+}
+
+Table authorize.tbl_aplikasi [headercolor: #3B6FB6] {
+  id_aplikasi integer [pk]
+  nama varchar(30) [default: `NULL::character varying`]
+  deskripsi text
+}
+
+Table authorize.tbl_group_menu [headercolor: #3B6FB6] {
+  id_group_menu integer [pk]
+  id_user_group integer
+  id_menu integer
+}
+
+Table authorize.tbl_menu [headercolor: #3B6FB6] {
+  id_menu integer [pk]
+  namamenu varchar(64) [default: `NULL::character varying`]
+  deskripsi text
+  urutan integer
+  linkaction varchar(128) [default: `NULL::character varying`]
+  id_parent integer [not null, default: `0`]
+  id_aplikasi integer [not null, default: `1`]
+  aktif integer [not null, default: `1`]
+}
+
+Table authorize.tbl_non_aktif [headercolor: #3B6FB6] {
+  id integer [pk]
+  no_sk varchar(32) [default: `NULL::character varying`]
+  tgl_sk date
+  nip varchar(18) [not null, default: `''::character varying`]
+  tmt date
+  jenis bigint
+  pejabat bigint
+  alamat_jalan varchar(100) [default: `NULL::character varying`]
+  alamat_rt char(3) [default: `NULL::bpchar`]
+  alamat_rw char(3) [default: `NULL::bpchar`]
+  alamat_telp char(100) [default: `NULL::bpchar`]
+  id_provinsi char(2) [default: `NULL::bpchar`]
+  id_kabupaten char(2) [default: `NULL::bpchar`]
+  id_kecamatan char(2) [default: `NULL::bpchar`]
+  id_desa char(4) [default: `NULL::bpchar`]
+  kode_pos char(7) [default: `NULL::bpchar`]
+  keterangan text
+  flag bigint
+}
+
+Table authorize.tbl_user [headercolor: #3B6FB6] {
+  id_user integer [pk]
+  username varchar(25) [not null, default: `''::character varying`]
+  id_user_group bigint [not null]
+  passwd varchar(64) [not null, default: `''::character varying`]
+  email varchar(64) [default: `NULL::character varying`]
+  status integer [default: `1`]
+  id_identitas varchar(18) [not null]
+  date_added timestamp [not null, default: `now()`]
+  date_updated timestamp [not null, default: `now()`]
+  last_login_ip varchar(20) [not null]
+  last_login_date timestamp [not null, default: `now()`]
+}
+
+Table authorize.tbl_user_group [headercolor: #3B6FB6] {
+  id_user_group integer [pk]
+  nama_group varchar(50) [not null]
+  deskripsi_group text [not null]
+}
+
+Table authorize.users [headercolor: #3B6FB6] {
+  id bigint [pk]
+  username varchar(191) [not null]
+  fullname varchar(191) [not null]
+  email varchar(191) [not null, unique]
+  email_verified_at "timestamp(0) without time zone"
+  password varchar(191) [not null]
+  remember_token varchar(100)
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  id_user_group integer
+  nip varchar(18)
+  status integer [default: `1`]
+  role_id integer
+  face_recognition text
+}
+
+Table datainduk.d_cpns [headercolor: #C2572B] {
+  nip varchar(18) [not null, default: `''::character varying`]
+  nota_bakn varchar(25) [default: `NULL::character varying`]
+  tgl_nota_bakn date
+  id_pejabat_pengangkat bigint
+  no_sk_cpns varchar(25) [default: `NULL::character varying`]
+  tgl_sk_cpns date
+  tmt_cpns date [not null]
+  id_golongan_ruang bigint
+  lat_pra_jab bigint
+  tahun_pra_jab bigint
+  tmt_l_gas date
+  tahun_masa_kerja bigint
+  bulan_masa_kerja bigint
+  ktpu varchar(50) [not null]
+  gaji_pokok float8 [not null]
+  no_sttpp varchar(25) [default: `NULL::character varying`]
+  tgl_sttpp date
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+
+  indexes {
+    (nip, tmt_cpns) [pk]
+  }
+}
+
+Table datainduk.d_dokumen_pegawai [headercolor: #C2572B] {
+  id bigint [pk]
+  nip varchar(18)
+  id_jenis_dokumen integer
+  file_path varchar
+  createdby integer
+  createdtime timestamp
+  updatedby integer
+  updatedtime timestamp
+}
+
+Table datainduk.d_gaji_berkala_terakhir [headercolor: #C2572B] {
+  nip varchar(18) [pk, default: `''::character varying`]
+  id_pejabat_penetap varchar(18) [default: `''::character varying`]
+  no_srt_pemberitahuan varchar(25) [default: `NULL::character varying`]
+  tgl_srt_pemberitahuan date
+  tmt_kenaikan_gaji date
+  gaji_pokok_terakhir float8
+  masa_kerja_tahun bigint
+  masa_kerja_bulan bigint
+  id_kantor_bayar bigint
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.d_identitas [headercolor: #C2572B] {
+  nip varchar(18) [not null, default: `''::character varying`]
+  nama varchar(50) [not null, default: `''::character varying`]
+  gelar_depan varchar(15) [default: `NULL::character varying`]
+  gelar_belakang varchar(20) [default: `NULL::character varying`]
+  tempat_lahir varchar(50) [default: `NULL::character varying`]
+  tgl_lahir date
+  id_jenis_kelamin bigint
+  id_agama bigint [not null]
+  id_status_pegawai bigint [not null]
+  id_jenis_pegawai varchar(11) [default: `NULL::character varying`]
+  id_kedudukan_pegawai varchar(11) [default: `NULL::character varying`]
+  id_status_perkawinan bigint [not null]
+  id_suku bigint
+  id_golongan_darah bigint
+  alamat_jalan varchar(60) [default: `NULL::character varying`]
+  alamat_rt varchar(10) [default: `NULL::character varying`]
+  alamat_rw varchar(10) [default: `NULL::character varying`]
+  alamat_telp varchar(15) [default: `NULL::character varying`]
+  no_hp varchar(20) [default: `NULL::character varying`]
+  id_provinsi char(2) [default: `NULL::bpchar`]
+  id_kabupaten char(4) [default: `NULL::bpchar`]
+  id_kecamatan char(7) [default: `NULL::bpchar`]
+  id_desa char(10) [default: `NULL::bpchar`]
+  kode_pos varchar(8) [default: `NULL::character varying`]
+  no_kartu_pegawai varchar(32) [default: `NULL::character varying`]
+  no_askes varchar(32) [default: `NULL::character varying`]
+  no_taspen varchar(32) [default: `NULL::character varying`]
+  no_karis_su varchar(32) [default: `NULL::character varying`]
+  npwp varchar(32) [default: `NULL::character varying`]
+  no_penduduk varchar(32) [default: `NULL::character varying`]
+  file_foto varchar(100) [default: `NULL::character varying`]
+  niplama varchar(32) [default: `NULL::character varying`]
+  jml_anak bigint
+  no_asuransi varchar(50) [default: `NULL::character varying`]
+  no_tabungan varchar(50) [default: `NULL::character varying`]
+  no_tabungan_lain varchar(50) [default: `NULL::character varying`]
+  handphone varchar(200) [default: `NULL::character varying`]
+  email varchar(255) [default: `NULL::character varying`]
+  status_rumah integer [default: `1`]
+  flag integer [not null, default: `0`]
+  stat_non_aktif integer [not null, default: `0`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  keterangan text
+
+  indexes {
+    (nip, id_agama, stat_non_aktif) [pk]
+  }
+}
+
+Table datainduk.d_jabatan_akhir [headercolor: #C2572B] {
+  nip varchar(18) [not null, default: `''::character varying`]
+  id_pejabat_penetap_jabatan bigint
+  no_sk_jabatan varchar(40) [default: `NULL::character varying`]
+  tgl_sk_jabatan date
+  id_jenis_jabatan char(1) [default: `NULL::bpchar`]
+  id_jabatan varchar(7) [default: `NULL::character varying`]
+  id_eselon bigint [not null]
+  tmt_jabatan date
+  status_sumpah_jabatan bigint
+  nama_jabatan varchar(400) [default: `NULL::character varying`]
+  id_instansi varchar(400) [default: `NULL::character varying`]
+  tmt_eselon date
+  id_jenis_guru varchar(50) [default: `NULL::character varying`]
+  id_instansi_induk varchar(50) [default: `NULL::character varying`]
+  id_unit_kerja varchar(12) [default: `NULL::character varying`]
+  unk varchar(12) [default: `NULL::character varying`]
+  sat varchar(12) [default: `NULL::character varying`]
+  flag integer
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  id_mst_jabatan bigint
+  keterangan text
+  upload_sk text
+  nama varchar(100)
+
+  indexes {
+    (nip, id_eselon) [pk]
+  }
+}
+
+Table datainduk.d_jabatan_fungsional [headercolor: #C2572B] {
+  id_jafun bigint [pk, default: `nextval('datainduk.d_jabatan_fungsional_id_seq'::regclass)`]
+  nip varchar(20) [not null]
+  id_mst_jabatan integer [not null]
+  id_unit_kerja varchar(30) [not null]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  deleted integer [default: `0`]
+}
+
+Table datainduk.d_mutasi [headercolor: #C2572B] {
+  id bigint [pk, default: `nextval('datainduk.d_mutasi_id_seq'::regclass)`]
+  nip varchar(18) [default: `''::character varying`]
+  id_unit_kerja varchar(12)
+  no_srt varchar(25) [default: `NULL::character varying`]
+  tgl_srt date
+  alasan_mutasi varchar(255)
+  status char(1)
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+}
+
+Table datainduk.d_pangkat_terakhir [headercolor: #C2572B] {
+  nip varchar(18) [not null, default: `''::character varying`]
+  id_stlud bigint
+  no_stlud varchar(25) [default: `NULL::character varying`]
+  tgl_stlud date
+  nota_bakn varchar(25) [default: `NULL::character varying`]
+  tgl_nota_bakn date
+  angka_kredit float8
+  id_pejabat_penetap_pangkat bigint
+  no_sk_pangkat varchar(40) [default: `NULL::character varying`]
+  tgl_sk_pangkat date
+  tmt_pangkat date
+  id_golongan_ruang bigint [not null]
+  id_jenis_naik_pangkat bigint
+  masa_kerja_tahun bigint
+  gaji_pokok numeric(15,0) [default: `NULL::numeric`]
+  masa_kerja_bulan bigint
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  id_kantor_bayar varchar(50)
+
+  indexes {
+    (nip, id_golongan_ruang) [pk]
+  }
+}
+
+Table datainduk.d_pns [headercolor: #C2572B] {
+  nip varchar(18) [pk, default: `''::character varying`]
+  id_pejabat_penetap bigint
+  no_sk_pns varchar(30) [default: `NULL::character varying`]
+  tgl_sk_pns date
+  tmt_pns date
+  id_golongan_ruang bigint
+  kjpns bigint
+  tahun_masa_kerja integer
+  bulan_masa_kerja integer
+  gaji_pokok float8 [not null]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  tgl_mulai_kontrak date [not null, default: `'1900-01-01'::date`]
+  tgl_selesai_kontrak date [not null, default: `'1900-01-01'::date`]
+  id_unit_kerja varchar(12)
+  id_jabatan bigint
+  keterangan text
+  id_penandatangan varchar(18)
+  id_wakil_penandatangan varchar(18)
+}
+
+Table datainduk.d_potongan_tunjangan [headercolor: #C2572B] {
+  id bigint [pk, default: `nextval('datainduk.d_potongan_tunjangan_seq'::regclass)`]
+  nip varchar(18) [not null, default: `''::character varying`]
+  value bigint
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  komponen_gaji_id integer [not null]
+}
+
+Table datainduk.d_tugas_tambahan [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('datainduk.d_tugas_tambahan_id_seq'::regclass)`]
+  createdby integer [default: `'-1'::integer`]
+  createddate "timestamp(6) without time zone" [default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updateddate "timestamp(6) without time zone" [default: `now()`]
+  status integer [default: `0`, note: '0 : Active; 1 : inactive']
+  nip varchar(20)
+  r_jabatan_id integer
+  id_unit_kerja varchar(30)
+  jabatan varchar(100) [note: '1 : Sub-Koordinator; 2 : Staff']
+  tmt_awal date
+  tmt_akhir date
+  id_unit_kerja_opd varchar(30)
+  no_sk varchar(50)
+  tgl_sk date
+}
+
+Table datainduk.r_anak [headercolor: #C2572B] {
+  id_anak integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  nama_anak varchar(100) [default: `''::character varying`]
+  tempat_lahir varchar(100) [default: `NULL::character varying`]
+  tgl_lahir date
+  id_jenis_kelamin integer
+  hubungan_keluarga integer
+  status_tunjangan integer
+  id_tingkat_pendidikan char(2) [default: `NULL::bpchar`]
+  id_pekerjaan bigint
+  status integer
+  no_surat varchar(100) [default: `NULL::character varying`]
+  tgl_surat date
+  keterangan varchar(100) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_ayah [headercolor: #C2572B] {
+  id_ayah integer [pk, default: `nextval('datainduk.r_ayah_id_ayah_seq'::regclass)`]
+  nip varchar(18) [default: `''::character varying`]
+  nama_ayah varchar(100) [default: `''::character varying`]
+  tempat_lahir varchar(100) [default: `NULL::character varying`]
+  tgl_lahir date
+  id_pekerjaan varchar(20)
+  alamat_jalan varchar(100) [default: `NULL::character varying`]
+  alamat_rt char(3) [default: `NULL::bpchar`]
+  alamat_rw char(3) [default: `NULL::bpchar`]
+  alamat_telp varchar(15) [default: `NULL::character varying`]
+  kota varchar(100) [default: `NULL::character varying`]
+  kode_pos float8
+  status integer
+  handphone varchar(15) [default: `NULL::character varying`]
+  posisi integer
+  no_surat varchar(100) [default: `NULL::character varying`]
+  tgl_surat date
+  keterangan varchar(100) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+}
+
+Table datainduk.r_bahasa [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  nama_bahasa varchar(125) [default: `NULL::character varying`]
+  kemampuan_bahasa char(1) [default: `NULL::bpchar`]
+  jenis_bahasa char(1) [default: `NULL::bpchar`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_cuti [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  id_jenis_cuti varchar(25) [default: `NULL::character varying`]
+  no_sk_cuti varchar(25) [default: `''::character varying`]
+  tgl_sk_cuti date
+  tgl_mulai date
+  tgl_akhir date
+  id_pejabat_penetap bigint
+  deskripsi_cuti text
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_diklat [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  id_jenis_diklat varchar(50) [default: `NULL::character varying`]
+  id_diklat varchar(18) [default: `''::character varying`]
+  nama_diklat varchar(128) [default: `NULL::character varying`]
+  tempat varchar(255) [default: `NULL::character varying`]
+  penyelenggara varchar(255) [default: `NULL::character varying`]
+  angkatan varchar(10) [default: `NULL::character varying`]
+  tgl_mulai date
+  tgl_selesai date
+  jam varchar(8)
+  no_sttpp varchar(255) [default: `NULL::character varying`]
+  tgl_sttpp date
+  negara varchar(255) [default: `NULL::character varying`]
+  tahun varchar(255) [default: `NULL::character varying`]
+  kedudukan varchar(255) [default: `NULL::character varying`]
+  topik varchar(255) [default: `NULL::character varying`]
+  isakhir integer
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_diklat_fungsional [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null]
+  id_jenis_diklat varchar(10) [not null, default: `'02'::character varying`]
+  id_diklat varchar(10)
+  penyelenggara varchar(255)
+  tempat varchar(255)
+  angkatan char(10)
+  tgl_mulai date
+  tgl_selesai date
+  jam char(8)
+  no_sttpp varchar(255)
+  tgl_sttpp date
+  isakhir bigint
+}
+
+Table datainduk.r_diklat_lain [headercolor: #C2572B] {
+  id bigint [pk, default: `nextval('datainduk.r_diklat_lain_id_seq'::regclass)`]
+  nip varchar(18) [not null]
+  id_diklat varchar(18) [not null]
+  tempat varchar(128) [not null]
+  penyelenggara varchar(64) [not null]
+  angkatan char(4)
+  tgl_mulai date
+  tgl_selesai date
+  jam char(8) [note: '00:00:00']
+  no_sttpp varchar(25)
+  tgl_sttpp date [not null]
+  tahun char(4) [not null]
+  kedudukan varchar(32)
+  isakhir integer
+}
+
+Table datainduk.r_diklat_struktural [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null]
+  id_jenis_diklat varchar(10) [not null, default: `'01'::character varying`]
+  id_diklat varchar(10) [not null]
+  penyelenggara varchar(255)
+  tempat varchar(128)
+  angkatan char(10)
+  tgl_mulai date
+  tgl_selesai date
+  jam char(8) [note: '00:00:00']
+  no_sttpp varchar(255)
+  tgl_sttpp date
+  isakhir bigint
+}
+
+Table datainduk.r_diklat_teknik [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null]
+  id_jenis_diklat varchar(10) [default: `'03'::character varying`]
+  id_diklat varchar(18) [not null]
+  tempat varchar(255) [not null]
+  penyelenggara varchar(255) [not null]
+  angkatan char(4)
+  tgl_mulai date
+  tgl_selesai date
+  jam char(8) [note: '00:00:00']
+  no_sttpp varchar(255)
+  tgl_sttpp date [not null]
+  tahun char(4) [not null]
+  isakhir integer
+}
+
+Table datainduk.r_dppp [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `NULL::character varying`]
+  penilai varchar(100) [default: `NULL::character varying`]
+  atasan varchar(100) [default: `NULL::character varying`]
+  tahun_penilaian float8
+  nilai_kesetiaan float8
+  nilai_prestasi float8
+  nilai_tanggung_jawab float8
+  nilai_ketaatan float8
+  nilai_kejujuran float8
+  nilai_kerja_sama float8
+  nilai_prakarsa float8
+  nilai_kepemimpinan float8
+  nilai_total float8
+  nilai_rata_rata float8
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_gaji_berkala [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  no_srt_pemberitahuan varchar(25) [default: `NULL::character varying`]
+  tgl_srt_pemberitahuan date
+  tmt_kenaikan_gaji date
+  gaji_pokok_terakhir float8
+  id_kantor_bayar bigint
+  masa_kerja_tahun bigint
+  masa_kerja_bulan bigint
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  is_status bool [default: `false`, note: '1 : aktif ; 0: tidak aktif']
+}
+
+Table datainduk.r_hukuman [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  tingkat_hukuman bigint
+  id_jenis_hukuman bigint
+  id_pejabat_penetap bigint
+  no_sk varchar(25) [default: `''::character varying`]
+  tgl_sk date
+  tgl_mulai date
+  tgl_akhir date
+  sangsi text
+  deskripsi_hukuman text
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_ibu [headercolor: #C2572B] {
+  id_ibu integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  nama_ibu varchar(100) [default: `''::character varying`]
+  tempat_lahir varchar(100) [default: `NULL::character varying`]
+  tgl_lahir date
+  id_pekerjaan varchar(20)
+  alamat_jalan varchar(100) [default: `NULL::character varying`]
+  alamat_rt char(3) [default: `NULL::bpchar`]
+  alamat_rw char(3) [default: `NULL::bpchar`]
+  alamat_telp varchar(15) [default: `NULL::character varying`]
+  kota varchar(100) [default: `NULL::character varying`]
+  kode_pos float8
+  status integer
+  handphone varchar(15) [default: `NULL::character varying`]
+  posisi integer
+  no_surat varchar(100) [default: `NULL::character varying`]
+  tgl_surat varchar(100) [default: `NULL::character varying`]
+  keterangan varchar(100) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_istri [headercolor: #C2572B] {
+  id_istri integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  nama_istri varchar(100) [default: `NULL::character varying`]
+  tempat_lahir varchar(100) [default: `NULL::character varying`]
+  tgl_lahir date
+  id_tingkat_pendidikan char(2) [default: `NULL::bpchar`]
+  tgl_nikah date
+  status_tunjangan char(1) [default: `NULL::bpchar`]
+  id_pekerjaan bigint
+  status integer
+  no_telp varchar(15) [default: `NULL::character varying`]
+  no_surat varchar(100) [default: `NULL::character varying`]
+  tgl_surat date
+  keterangan varchar(100) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  istri_ke integer
+}
+
+Table datainduk.r_jabatan [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  id_jenis_jabatan integer
+  id_pejabat_penetap_jabatan varchar(50) [default: `NULL::character varying`]
+  no_sk_jabatan varchar(64) [default: `NULL::character varying`]
+  tgl_sk_jabatan date
+  id_eselon bigint
+  tmt_jabatan date
+  nama_jabatan varchar(255) [default: `NULL::character varying`]
+  nama_unit_kerja varchar(255) [default: `NULL::character varying`]
+  nama_instansi varchar(255) [default: `NULL::character varying`]
+  id_jenis_guru varchar(60) [default: `NULL::character varying`]
+  id_master_jabatan integer
+  keterangan text [note: 'plt/kepsek/kepala puskesmas']
+  is_status bool [note: '1 : aktif ; 0: tidak aktif']
+  id_jabatan varchar(7) [default: `NULL::character varying`]
+  id_unit_kerja varchar(12) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  upload_sk varchar(255)
+}
+
+Table datainduk.r_keluarga [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(50) [default: `NULL::character varying`]
+  id_hubungan_keluarga integer
+  nama_keluarga varchar(50) [default: `NULL::character varying`]
+  tempat_lahir varchar(50) [default: `NULL::character varying`]
+  tgl_lahir date
+  tgl_kawin date
+  id_jenis_kelamin integer
+  tingkat_pendidikan varchar(50) [default: `NULL::character varying`]
+  status_tunjangan integer
+  id_pekerjaan varchar(50) [default: `NULL::character varying`]
+  alamat_1 varchar(50) [default: `NULL::character varying`]
+  alamat_2 varchar(50) [default: `NULL::character varying`]
+  alamat_3 varchar(50) [default: `NULL::character varying`]
+  alamat_4 varchar(50) [default: `NULL::character varying`]
+  nipismi varchar(50) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_kursus [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null]
+  penyelenggara varchar(64) [not null]
+  tempat varchar(128) [not null]
+  angkatan char(4)
+  tgl_mulai date
+  tgl_selesai date
+  jam char(8) [note: '00:00:00']
+  no_sttpp varchar(25)
+  nama_diklat varchar(64) [not null]
+  tahun char(4) [not null]
+  tgl_sttpp date [not null]
+}
+
+Table datainduk.r_non_gaji_berkala [headercolor: #C2572B] {
+  id bigint [pk, default: `nextval('datainduk.r_non_gaji_berkala_id_seq'::regclass)`]
+  nip varchar(18) [default: `''::character varying`]
+  no_srt_pemberitahuan varchar(25) [default: `NULL::character varying`]
+  tgl_srt_pemberitahuan date
+  tmt_kenaikan_gaji date
+  gaji_pokok_terakhir float8
+  id_kantor_bayar varchar(25)
+  masa_kerja_tahun bigint
+  masa_kerja_bulan bigint
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+}
+
+Table datainduk.r_organisasi [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  id_jenis_organisasi integer
+  nama_organisasi varchar(25) [default: `''::character varying`]
+  jabatan_organisasi varchar(25) [default: `''::character varying`]
+  tgl_mulai date
+  tgl_selesai date
+  nama_pimpinan varchar(25) [default: `NULL::character varying`]
+  tempat varchar(50) [default: `NULL::character varying`]
+}
+
+Table datainduk.r_pangkat [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `NULL::character varying`]
+  id_jenis bigint
+  id_pejabat_penetap varchar(50) [default: `NULL::character varying`]
+  no_sk_pangkat varchar(50) [default: `NULL::character varying`]
+  tgl_sk_pangkat date
+  id_golongan_ruang bigint
+  tmt_pangkat date
+  id_jenis_naik_pangkat varchar(50) [default: `NULL::character varying`]
+  tahun_kerja varchar(50) [default: `NULL::character varying`]
+  bulan_kerja varchar(50) [default: `NULL::character varying`]
+  gaji float8
+  id_kantor_bayar varchar(50) [default: `NULL::character varying`]
+  angka_kredit float8 [default: `'0'::double precision`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+  is_status bool [default: `false`, note: '1 : aktif ; 0: tidak aktif']
+}
+
+Table datainduk.r_pangkat_update [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `NULL::character varying`]
+  id_jenis bigint
+  id_pejabat_penetap varchar(50) [default: `NULL::character varying`]
+  no_sk_pangkat varchar(50) [default: `NULL::character varying`]
+  tgl_sk_pangkat date
+  id_golongan_ruang bigint
+  tmt_pangkat date
+  id_jenis_naik_pangkat varchar(50) [default: `NULL::character varying`]
+  tahun_kerja varchar(50) [default: `NULL::character varying`]
+  bulan_kerja varchar(50) [default: `NULL::character varying`]
+  gaji float8
+  id_kantor_bayar varchar(50) [default: `NULL::character varying`]
+  angka_kredit float8 [default: `'0'::double precision`]
+}
+
+Table datainduk.r_pendidikan_umum [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null, default: `''::character varying`]
+  id_tingkat_pendidikan varchar(50) [not null, default: `''::character varying`]
+  id_fakultas varchar(50) [default: `''::character varying`]
+  id_jurusan_pendidikan varchar(7) [default: `''::character varying`]
+  nama_jurusan varchar(50) [not null, default: `NULL::character varying`]
+  nama_sekolah varchar(40) [default: `NULL::character varying`]
+  tempat_sekolah varchar(25) [default: `NULL::character varying`]
+  nama_kepala_sekolah varchar(100) [default: `NULL::character varying`]
+  no_sttb varchar(30) [default: `NULL::character varying`]
+  tgl_sttb date
+  nama_pendidikan_umum varchar(70) [default: `NULL::character varying`]
+  isakhir integer
+  flag bigint
+  createdby integer [default: `'-1'::integer`]
+  createdtime timestamp [default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime timestamp [default: `now()`]
+  file_ijazah varchar(255)
+}
+
+Table datainduk.r_pengajuan_cuti [headercolor: #C2572B] {
+  id bigint [pk, default: `nextval('datainduk.r_pengajuan_cuti_id_seq'::regclass)`]
+  nip varchar(18) [not null, default: `''::character varying`]
+  id_jenis_cuti varchar(2) [not null]
+  id_sub_jenis_cuti4 integer [not null]
+  id_cuti_sakit integer
+  id_cuti_besar integer
+  id_cuti_penting integer
+  id_cuti_negara integer
+  periode varchar [not null]
+  tgl_pengajuan timestamp [not null]
+  is_cuti_mundur bool [not null, default: `false`]
+  is_luar_negeri bool [not null, default: `false`]
+  tmt_mulai date [not null]
+  tmt_selesai date [not null]
+  lama_cuti integer
+  alamat text
+  keterangan text
+  id_mst_persetujuan_cuti bigint [not null, default: `1`]
+  id_pejabat_penetap bigint
+  no_sk_cuti text
+  tgl_sk_cuti date
+  catatan text
+  is_path_surat_cuti text
+  is_path_lampiran text
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_sertifikat [headercolor: #C2572B] {
+  id_sertifikat integer [pk]
+  nip varchar(18) [default: `NULL::character varying`]
+  nama_sertifikat varchar(255) [default: `NULL::character varying`]
+  no_sertifikat varchar(255) [default: `NULL::character varying`]
+  tgl_sertifikat date
+  tempat varchar(255) [default: `NULL::character varying`]
+  panitia varchar(255) [default: `NULL::character varying`]
+  file varchar(255) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_tanda_jasa [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `''::character varying`]
+  id_jenis_jasa varchar(18) [default: `''::character varying`]
+  nama_jasa varchar(100) [default: `''::character varying`]
+  asal_perolehan varchar(100) [default: `NULL::character varying`]
+  nomor varchar(40) [default: `''::character varying`]
+  tgl_sk date
+  tingkat varchar(100) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.r_training [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null]
+  penyelenggara varchar(64) [not null]
+  tempat varchar(128) [not null]
+  angkatan char(4)
+  tgl_mulai date
+  tgl_selesai date
+  jam char(8) [note: '00:00:00']
+  no_sttpp varchar(25)
+  nama_diklat varchar(64) [not null]
+  tahun char(4) [not null]
+  tgl_sttpp date [not null]
+  negara varchar(32) [not null]
+}
+
+Table datainduk.r_tugas_luar [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [not null]
+  id_pejabat_penetap varchar(50) [not null]
+  no_sk varchar(50) [not null]
+  tgl_sk date [not null]
+  tgl_mulai date [not null]
+  tgl_selesai date [not null]
+  nama_negara varchar(64)
+  tujuan text
+}
+
+Table datainduk.skumptk [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('datainduk.skumptk_seq'::regclass)`]
+  nip varchar [not null]
+  tanggal_persetujuan date [not null]
+  status_pengajuan integer [not null]
+  pejabat_approval varchar [not null]
+  deleted integer [default: `0`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+}
+
+Table datainduk.t_keahlian [headercolor: #C2572B] {
+  id integer [pk]
+  nip varchar(18) [default: `NULL::character varying`]
+  nama_keahlian varchar(255) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table datainduk.tbl_non_aktif [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('datainduk.tbl_non_aktif_id_seq'::regclass)`]
+  no_sk varchar(32) [default: `NULL::character varying`]
+  tgl_sk date
+  nip varchar(18) [not null, default: `''::character varying`]
+  tmt date
+  jenis bigint
+  pejabat bigint
+  alamat_jalan varchar(100) [default: `NULL::character varying`]
+  alamat_rt char(3) [default: `NULL::bpchar`]
+  alamat_rw char(3) [default: `NULL::bpchar`]
+  alamat_telp char(100) [default: `NULL::bpchar`]
+  id_provinsi char(3) [default: `NULL::bpchar`]
+  id_kabupaten char(6) [default: `NULL::bpchar`]
+  id_kecamatan char(9) [default: `NULL::bpchar`]
+  id_desa char(12) [default: `NULL::bpchar`]
+  kode_pos char(7) [default: `NULL::bpchar`]
+  keterangan text
+  flag bigint
+}
+
+Table jabatanpangkat.abk_fungsional [headercolor: #2F8F6B] {
+  id integer [not null, default: `nextval('jabatanpangkat.abk_fungsional_id_seq'::regclass)`]
+  id_instansi integer [not null]
+  id_unit_kerja varchar(15) [not null]
+  id_jabatan_fungsional varchar(15) [not null]
+  kelas_jabatan integer [not null]
+  abk integer [not null]
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer [default: `'-1'::integer`]
+  deletedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  id_jenis_guru varchar(10)
+  id_mst_jabatan integer
+  Note: 'Tanpa primary key'
+}
+
+Table jabatanpangkat.abk_umum [headercolor: #2F8F6B] {
+  id integer [not null, default: `nextval('jabatanpangkat.abk_umum_id_seq'::regclass)`]
+  id_instansi integer
+  id_unit_kerja varchar(15)
+  id_jabatan_umum integer
+  kelas_jabatan integer
+  abk integer
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer [not null, default: `'-1'::integer`]
+  deletedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  unk varchar(10)
+  id_mst_jabatan integer
+  Note: 'Tanpa primary key'
+}
+
+Table jabatanpangkat.kualifikasi_struktural [headercolor: #2F8F6B] {
+  id integer [pk, default: `nextval('jabatanpangkat.kualifikasi_struktural_id_seq'::regclass)`]
+  id_unit_kerja varchar(12) [not null]
+  id_eselon varchar(2)
+  id_tingkat_pendidikan varchar(2)
+  "note" varchar(200)
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer [not null, default: `'-1'::integer`]
+  deletedtime "timestamp(6) without time zone" [not null, default: `now()`]
+}
+
+Table jabatanpangkat.uji_kompetensi [headercolor: #2F8F6B] {
+  id integer [not null, default: `nextval('jabatanpangkat.uji_kompetensi_id_seq'::regclass)`]
+  nip varchar [not null]
+  tgl date
+  tempat varchar(200)
+  keterangan text
+  upload_dokumen text
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer [not null, default: `'-1'::integer`]
+  deletedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  kelas_jabatan integer
+  kompetensi_teknis integer
+  kompetensi_manajerial integer
+  kompetensi_sosial_kultural integer
+  Note: 'Tanpa primary key'
+}
+
+Table master.mst_agama [headercolor: #C23B6E] {
+  id_agama integer [pk]
+  nama_agama varchar(50) [not null]
+}
+
+Table master.mst_eselon [headercolor: #C23B6E] {
+  id_eselon char(2) [pk]
+  nama_eselon varchar(20) [not null]
+  golongan_awal varchar(50) [not null]
+  golongan_akhir varchar(50) [not null]
+  tunjab float8 [not null]
+  bup float8 [not null]
+  insentif float8 [not null]
+  isaktif bool [default: `true`]
+}
+
+Table master.mst_gelar [headercolor: #C23B6E] {
+  id integer [not null]
+  nama_gelar varchar [not null]
+  jenis_gelar integer [default: `1`]
+  Note: 'Tanpa primary key'
+}
+
+Table master.mst_golongan_darah [headercolor: #C23B6E] {
+  id_golongan_darah integer [pk]
+  nama_golongan_darah varchar(50) [not null]
+}
+
+Table master.mst_golongan_ruang [headercolor: #C23B6E] {
+  id integer [pk]
+  id_golongan_ruang varchar(50) [not null, unique]
+  kode_golongan_ruang varchar(50) [not null]
+  jenis_golongan_ruang integer [not null]
+  pangkat_golongan_ruang varchar(50) [not null]
+  pangkat varchar(50) [not null]
+}
+
+Table master.mst_instansi [headercolor: #C23B6E] {
+  id_instansi varchar(5) [pk, default: `''::character varying`]
+  nama_instansi varchar(255) [default: `NULL::character varying`]
+}
+
+Table master.mst_jenis_jabatan [headercolor: #C23B6E] {
+  id_jenis_jabatan integer [pk]
+  nama_jenis_jabatan varchar(50) [not null]
+}
+
+Table master.mst_jenis_pegawai [headercolor: #C23B6E] {
+  id_jenis_pegawai varchar(11) [pk]
+  nama_jenis_pegawai varchar(50) [not null]
+}
+
+Table master.mst_kabupaten [headercolor: #C23B6E] {
+  id char(4) [not null]
+  id_provinsi char(2) [not null]
+  nama varchar(255) [not null]
+
+  indexes {
+    (id, id_provinsi) [pk]
+  }
+}
+
+Table master.mst_kecamatan [headercolor: #C23B6E] {
+  id char(7) [not null]
+  id_kabupaten char(4) [not null]
+  nama varchar(255) [not null]
+
+  indexes {
+    (id, id_kabupaten) [pk]
+  }
+}
+
+Table master.mst_kelurahan [headercolor: #C23B6E] {
+  id char(10) [not null]
+  id_kecamatan char(7) [not null]
+  nama varchar(255) [not null]
+
+  indexes {
+    (id, id_kecamatan) [pk]
+  }
+}
+
+Table master.mst_provinsi [headercolor: #C23B6E] {
+  id char(2) [pk]
+  nama varchar(255) [not null]
+}
+
+Table master.mst_status_pegawai [headercolor: #C23B6E] {
+  id_status_pegawai integer [pk]
+  nama_status_pegawai varchar(50) [not null]
+}
+
+Table master.mst_tingkat_pendidikan [headercolor: #C23B6E] {
+  id_tingkat_pendidikan varchar(2) [pk, default: `''::character varying`]
+  nama_tingkat_pendidikan varchar(70) [default: `NULL::character varying`]
+}
+
+Table master.mst_unit_kerja_old [headercolor: #C23B6E] {
+  id integer [pk]
+  id_unit_kerja varchar(12) [not null, unique]
+  id_instansi varchar(12) [not null]
+  nama_unit_kerja varchar(100) [not null]
+  jabatan varchar(200) [not null]
+  tunit varchar(20)
+  id_eselon varchar(20) [not null]
+  ket varchar(20)
+  parentid varchar(12)
+  id_mst_unit_organisasi integer [not null, default: `0`]
+  status integer
+  id_unit_kerja_baru varchar(12) [unique]
+  keterangan varchar(100)
+  deleted integer
+  id_jenis_kantor integer
+}
+
+Table master.mst_jabatan [headercolor: #C23B6E] {
+  id integer [pk]
+  id_instansi_kerja varchar(20) [not null]
+  id_unit_kerja varchar(200) [not null]
+  jenis_jabatan integer [not null]
+  id_eselon varchar(200) [not null]
+  id_jabatan varchar(200) [not null]
+  nama_jabatan varchar(255) [not null]
+  nip varchar(50)
+  jml integer
+  kelas_jabatan integer
+  deleted integer [default: `0`]
+  id_jabatan_fungsional varchar(20)
+  id_jabatan_umum varchar(20)
+}
+
+Table master.mst_jabatan_umum [headercolor: #C23B6E] {
+  id integer [pk]
+  kode varchar(12) [not null]
+  nama_jabatan varchar(255) [not null]
+  tunjangan_jabatan float8
+  angka_kredit float8
+  bup float8
+  ktpu varchar(50)
+  golongan_awal varchar(5)
+  golongan_akhir varchar(5)
+  ikhtisar_jabatan text
+  deleted integer
+}
+
+Table master.mst_kelompok_jabatan [headercolor: #C23B6E] {
+  id_kelompok_jabatan varchar(50) [pk]
+  nama_kelompok_jabatan text [not null]
+  kode_jabatan char(10)
+}
+
+Table master.mst_jabatan_fungsional [headercolor: #C23B6E] {
+  id_jabatan_fungsional varchar(8) [pk]
+  nama_jabatan varchar(100) [not null]
+  golongan_awal varchar(50) [not null]
+  golongan_akhir varchar(50) [not null]
+  tunjangan_jabatan float8 [not null]
+  bup float8 [not null]
+  angka_kredit float8 [not null]
+  ktpu varchar(50) [not null]
+  kriteria smallint
+  keterangan smallint
+  deleted smallint
+}
+
+Table master.mst_pejabat_penetap [headercolor: #C23B6E] {
+  id_pejabat_penetap varchar(50) [pk]
+  nama_pejabat_penetap varchar(100) [not null]
+  urutan smallint [default: `99`]
+  nip varchar(20) [default: `NULL::character varying`]
+}
+
+Table master.mst_pekerjaan [headercolor: #C23B6E] {
+  id_pekerjaan varchar(3) [pk]
+  nama_pekerjaan varchar(100) [not null]
+}
+
+Table layanan.alasan_mutasi_masuk [headercolor: #8A5CC2] {
+  id integer [pk, default: `nextval('layanan.alasan_mutasi_masuk_id_seq'::regclass)`]
+  pelayanan_detail_id integer [not null]
+  alasan varchar(255)
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+}
+
+Table layanan.attendance [headercolor: #8A5CC2] {
+  id integer [pk]
+  nip varchar(20)
+  start_time "timestamp(6) without time zone" [not null, default: `now()`]
+  end_time "timestamp(6) without time zone" [not null, default: `now()`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deleted_at "timestamp(6) without time zone"
+  created_at "timestamp(6) without time zone"
+  updated_at timestamp
+  updated_by integer
+  longitude varchar
+  latitude varchar
+  updatedby integer
+}
+
+Table layanan.attendance_shift [headercolor: #8A5CC2] {
+  id integer [pk, default: `nextval('layanan.attendance_shift_id_seq'::regclass)`]
+  nip varchar(20) [not null]
+  start_time "timestamp(6) without time zone" [not null]
+  end_time "timestamp(6) without time zone"
+  office_time_id integer [not null]
+  created_at "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by varchar(100)
+  updated_at "timestamp(6) without time zone"
+  updated_by varchar(100)
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  deleted_at "timestamp(6) without time zone"
+}
+
+Table layanan.detail_ganti_sk_kp [headercolor: #8A5CC2] {
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  id integer [pk, default: `nextval('layanan.detail_ganti_sk_kp_id_seq'::regclass)`]
+  pelayanan_id integer [not null]
+  no_sk varchar(100) [not null]
+  tgl_sk date [not null]
+  polsek_stlk varchar(100)
+  tgl_stlk date
+}
+
+Table layanan.detail_ganti_sk_pengangkatan [headercolor: #8A5CC2] {
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  id integer [pk, default: `nextval('layanan.detail_ganti_sk_pengangkatan_id_seq'::regclass)`]
+  pelayanan_id integer [not null]
+  no_sk varchar(100) [not null]
+  tgl_sk date [not null]
+  polsek_stlk varchar(100)
+  tgl_stlk date
+}
+
+Table layanan.detail_mutasi_keluar [headercolor: #8A5CC2] {
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  id integer [pk, default: `nextval('layanan.detail_mutasi_keluar_id_seq'::regclass)`]
+  pelayanan_id integer [not null]
+  id_instansi_tujuan integer
+  unit_kerja_tujuan varchar(255)
+  lampiran varchar(255)
+  referensi_no_surat varchar(100)
+}
+
+Table layanan.detail_mutasi_masuk [headercolor: #8A5CC2] {
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  id integer [pk, default: `nextval('layanan.detail_mutasi_masuk_id_seq'::regclass)`]
+  pelayanan_id integer [not null]
+  id_instansi_tujuan integer
+  unit_kerja_tujuan varchar(255)
+  lampiran varchar(255)
+}
+
+Table layanan.leave [headercolor: #8A5CC2] {
+  id integer [pk]
+  letter_date date [not null]
+  nip varchar(20)
+  position_id integer
+  class_id integer
+  unit_id integer
+  leave_type integer [not null]
+  start_date date [not null]
+  end_date date [not null]
+  leave_reason varchar(200)
+  adress_leave varchar(200)
+  phone_leave varchar(20)
+  supervisor_nip varchar(20)
+  supervisor_position_id integer
+  supervisor_response varchar(200)
+  supervisor_approval char(1)
+  functionary_nip varchar(20)
+  functionary_position_id integer
+  functionary_response varchar(200)
+  functionary_approval char(1)
+  deleted char(1)
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer [not null, default: `'-1'::integer`]
+  deletedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deleted_at "timestamp(6) without time zone"
+  created_at "timestamp(6) without time zone"
+  updated_at timestamp
+}
+
+Table layanan.pegawai_mutasi_keluar [headercolor: #8A5CC2] {
+  id integer [pk, default: `nextval('layanan.pegawai_mutasi_keluar_id_seq'::regclass)`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  pelayanan_detail_id integer [not null]
+  jabatan varchar(255)
+  unit_kerja varchar(255)
+}
+
+Table layanan.pegawai_mutasi_masuk [headercolor: #8A5CC2] {
+  id integer [pk, default: `nextval('layanan.pegawai_mutasi_masuk_id_seq'::regclass)`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  pelayanan_detail_id integer [not null]
+  nip varchar(20)
+  nama varchar(255)
+  golongan_ruang_id integer
+  jabatan_lama varchar(255)
+  id_instansi_lama varchar(10)
+  id_jenis_jabatan integer
+  id_jabatan varchar(10)
+  id_jenis_guru varchar(10)
+  id_unit_kerja varchar(15)
+}
+
+Table layanan.pelayanan [headercolor: #8A5CC2] {
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  id integer [pk, default: `nextval('layanan.pelayanan_id_seq'::regclass)`]
+  id_unit_kerja varchar(12)
+  no_surat varchar(100)
+  tgl_surat date
+  nip_pembuat varchar(20)
+  id_instansi integer
+  keterangan text
+  skumptk_no_sk varchar(100)
+  skumptk_tgl_sk date
+  skumptk_pp_no_7 varchar(200)
+}
+
+Table layanan.pelayanan_detail [headercolor: #8A5CC2] {
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  id integer [pk, default: `nextval('layanan.pelayanan_detail_id_seq'::regclass)`]
+  pelayanan_id integer [not null]
+  nip varchar(20) [not null]
+  ref_jenis_layanan_id integer [not null]
+  ref_persyaratan_pelayanan_id integer
+  upload_file text
+  status_upload integer [not null, default: `0`, note: '0 - Belum, 1 - Berhasil']
+  status_verifikasi integer [not null, default: `0`, note: '1 - Disetujui; 2 - Berkas Tidak Lengkap; 3 - Tidak Memenuhi Syarat']
+  keterangan varchar(255)
+}
+
+Table layanan.pelayanan_detail_upload [headercolor: #8A5CC2] {
+  upload_dokumen varchar(255)
+  ref_persyaratan_pelayanan_id integer [not null]
+  pelayanan_detail_id integer [not null]
+  nama_dokumen varchar(255)
+  format_file varchar(255)
+  id smallint [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table layanan.pelayanan_r_keluarga [headercolor: #8A5CC2] {
+  id integer [not null, default: `nextval('datainduk.r_keluarga_id_seq'::regclass)`]
+  nip varchar(50) [default: `NULL::character varying`]
+  id_hubungan_keluarga integer
+  nama_keluarga varchar(50) [default: `NULL::character varying`]
+  tempat_lahir varchar(50) [default: `NULL::character varying`]
+  tgl_lahir date
+  tgl_kawin date
+  id_jenis_kelamin integer
+  tingkat_pendidikan varchar(50) [default: `NULL::character varying`]
+  status_tunjangan integer
+  id_pekerjaan varchar(50) [default: `NULL::character varying`]
+  alamat_1 varchar(50) [default: `NULL::character varying`]
+  alamat_2 varchar(50) [default: `NULL::character varying`]
+  alamat_3 varchar(50) [default: `NULL::character varying`]
+  alamat_4 varchar(50) [default: `NULL::character varying`]
+  nipismi varchar(50) [default: `NULL::character varying`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  pelayanan_detail_id integer [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table layanan.ref_jenis_pelayanan [headercolor: #8A5CC2] {
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  id integer [pk, default: `nextval('layanan.ref_jenis_pelayanan_id_seq'::regclass)`]
+  nama_layanan varchar(255) [not null]
+}
+
+Table layanan.ref_persyaratan_pelayanan [headercolor: #8A5CC2] {
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  id integer [pk, default: `nextval('layanan.ref_persyaratan_pelayanan_id_seq'::regclass)`]
+  ref_jenis_layanan_id integer [not null]
+  nama_dokumen varchar(255) [note: 'Tidak terpakai']
+  format_file varchar(100) [note: 'Tidak terpakai']
+  id_jenis_dokumen integer
+}
+
+Table layanan.setting_layanan [headercolor: #8A5CC2] {
+  id integer [pk, default: `1`]
+  atur_mpp varchar(255)
+  createdby integer
+  createdtime "timestamp(6) without time zone" [default: `now()`]
+  updatedby integer
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+}
+
+Table layanan.tembusan_pelayanan [headercolor: #8A5CC2] {
+  id integer [pk, default: `nextval('layanan.tembusan_pelayanan_id_seq'::regclass)`]
+  pelayanan_id integer [not null]
+  tembusan varchar(255)
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+}
+
+Table layanan.tracking [headercolor: #8A5CC2] {
+  id integer [pk]
+  createdby integer [not null]
+  createdtime "timestamp(6) without time zone"
+  updatedby integer
+  updatedtime "timestamp(6) without time zone"
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  pelayanan_id integer [not null]
+  status integer [not null, note: '1 : Usulan; 2 : Disposisi; 3 : Verifikasi; 4 : Pengesahan']
+  status_hasil integer [note: '0 - Proses; 1 - Disetujui; 2 - Berkas Tidak Lengkap; 3 - Tidak Memenuhi Syarat']
+  keterangan varchar(200)
+  tanggal_status "timestamp(6) without time zone" [not null]
+  deleted integer [not null, default: `0`]
+}
+
+Table master.mst_leave [headercolor: #C23B6E] {
+  id integer [pk]
+  leave_type varchar(255)
+  leave_order smallint
+  createdby bigint
+  created_at "timestamp(6) without time zone"
+  updatedby bigint
+  updated_at timestamp
+  deletedby bigint
+  deleted_at "timestamp(6) without time zone"
+}
+
+Table master.mst_jenis_dokumen [headercolor: #C23B6E] {
+  id_jenis_dokumen integer [pk]
+  nama_jenis_dokumen varchar(255) [not null]
+  prefix_nama_file varchar(255)
+}
+
+Table letters.agenda [headercolor: #B58A16] {
+  id_agenda integer [not null, default: `nextval('letters.agenda_id_agenda_seq'::regclass)`]
+  kode_agenda varchar(50)
+  judul_kegiatan varchar(100)
+  tempat_kegiatan varchar(100)
+  tgl_awal date
+  tgl_akhir date
+  waktu_mulai "time(6) without time zone"
+  waktu_selesai "time(6) without time zone"
+  ringkasan_kegiatan varchar(100)
+  Note: 'Tanpa primary key'
+}
+
+Table letters.agenda_detail [headercolor: #B58A16] {
+  id_agenda_detail integer [not null, default: `nextval('letters.agenda_detail_id_agenda_detail_seq'::regclass)`]
+  kode_agenda_detail varchar(50)
+  id_pegawai_detailaa integer
+  id_pegawai_detail varchar(50)
+  Note: 'Tanpa primary key'
+}
+
+Table letters.almari_surat [headercolor: #B58A16] {
+  id integer [not null, default: `nextval('letters.almari_surat_id_seq'::regclass)`]
+  nama_almari varchar(100) [not null, default: `''::character varying`]
+  nama_gedung varchar(100) [not null, default: `''::character varying`]
+  nama_ruang varchar(100) [not null, default: `''::character varying`]
+  nama_rak varchar(100) [not null, default: `''::character varying`]
+  deleted integer
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  nama_unit integer
+  Note: 'Tanpa primary key'
+}
+
+Table letters.bendahara_ppk [headercolor: #B58A16] {
+  id_bendahara_ppk integer [not null, default: `nextval('letters.seq_bendahara_ppk'::regclass)`]
+  tahun_anggaran_bendahara_ppk char(4)
+  pegawai_bendahara_ppk integer
+  jabatan_bendahara_ppk varchar(2)
+  Note: 'Tanpa primary key'
+}
+
+Table letters.ci_sessions [headercolor: #B58A16] {
+  id varchar(128) [not null]
+  ip_address varchar(45) [not null]
+  timestamp bigint [not null, default: `0`]
+  data text [not null, default: `''::text`]
+  Note: 'Tanpa primary key'
+}
+
+Table letters.disposisi [headercolor: #B58A16] {
+  id_disposisi integer [not null, default: `nextval('letters.seq_disposisi'::regclass)`]
+  tindak_lanjut varchar(200)
+  arsipkan varchar(5)
+  catatan text
+  surat_diteruskan bigint
+  no_surat_d float8
+  pengirim bigint
+  status_disposisi integer
+  tgl_disposisi date
+  disposisi_read varchar [default: `0`]
+  Note: 'Tanpa primary key'
+}
+
+Table letters.groups [headercolor: #B58A16] {
+  id integer [not null, default: `nextval('letters.seq_groups'::regclass)`]
+  name varchar(20) [not null]
+  description varchar(100) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table letters.jabatan [headercolor: #B58A16] {
+  id_jabatan integer [not null, default: `nextval('letters.seq_jabatan'::regclass)`]
+  nama_jabatan varchar(100)
+  kode_jabatan varchar(100)
+  level_jabatan varchar(100)
+  atasan_jabatan varchar(100)
+  Note: 'Tanpa primary key'
+}
+
+Table letters.kabupaten [headercolor: #B58A16] {
+  id_kab char(4) [not null, default: `nextval('letters.seq_kabupaten'::regclass)`]
+  id_prov char(2) [not null]
+  nama text [not null]
+  id_jenis integer [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table letters.kategori_surat [headercolor: #B58A16] {
+  id_kategori_surat integer [not null, default: `nextval('letters.seq_kategori_surat'::regclass)`]
+  kode_kategori varchar(20)
+  nama_kategori_surat varchar(100)
+  uraian text
+  Note: 'Tanpa primary key'
+}
+
+Table letters.kegiatan [headercolor: #B58A16] {
+  id_kegiatan integer [not null, default: `nextval('letters.seq_kegiatan'::regclass)`]
+  tahun_anggaran char(4) [not null]
+  nama_akun varchar(10) [not null]
+  kode_akun varchar(25) [not null]
+  nama_kegiatan text [not null]
+  pagu_utama integer [not null]
+  rencana_pagu integer [not null]
+  realisasi_pagu integer [not null]
+  tingkat_perjalanan varchar(5) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table letters.leave [headercolor: #B58A16] {
+  id integer [not null, default: `nextval('letters.leave_id_seq'::regclass)`]
+  reason_for_leave integer [not null]
+  letter_date date [not null]
+  nip varchar(20)
+  position_id integer [not null]
+  class_id integer
+  unit_id varchar [not null]
+  leave_id integer [not null]
+  start_date date [not null]
+  end_date date [not null]
+  address_leave varchar(200)
+  phone_leave varchar(20)
+  supervisor_nip varchar(20)
+  supervisor_position_id integer [not null]
+  supervisor_response varchar(200)
+  supervisor_approval char(1)
+  functionary_nip varchar(20)
+  functionary_position_id integer [not null]
+  functionary_response varchar(200)
+  functionary_approval char(1)
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  leave_reason text
+  remaining_days_off integer
+  sum_leave integer
+  supervisor_approval_date date
+  functionary_approval_date date
+  year_leave integer
+  unit varchar
+  deleted_at "timestamp(6) without time zone"
+  created_at "timestamp(6) without time zone"
+  updated_at timestamp
+  Note: 'Tanpa primary key'
+}
+
+Table letters.login_attempts [headercolor: #B58A16] {
+  id integer [not null, default: `nextval('letters.seq_login_attempts'::regclass)`]
+  ip_address varchar(15) [not null]
+  login varchar(100) [not null]
+  time integer
+  Note: 'Tanpa primary key'
+}
+
+Table letters.menu [headercolor: #B58A16] {
+  id integer [not null, default: `nextval('letters.menu_id_seq'::regclass)`]
+  name varchar(50)
+  link varchar(50)
+  icon varchar(30)
+  is_active integer
+  is_parent integer
+  urut integer
+  Note: 'Tanpa primary key'
+}
+
+Table letters.pangkat_golongan [headercolor: #B58A16] {
+  id_pangkat_golongan integer [not null, default: `nextval('letters.seq_pangkat_golongan'::regclass)`]
+  pangkat varchar(35)
+  golongan varchar(15)
+  Note: 'Tanpa primary key'
+}
+
+Table letters.pegawai [headercolor: #B58A16] {
+  id_pegawai integer [not null, default: `nextval('letters.seq_pegawai'::regclass)`]
+  nama_pegawai varchar(100)
+  nip_pegawai varchar(21)
+  email_pegawai varchar(100)
+  telepon_pegawai varchar(15)
+  jenis_kelamin_pegawai varchar(255)
+  tempat_lahir_pegawai varchar(50)
+  tanggal_lahir_pegawai date
+  jabatan_pegawai integer
+  golongan_pegawai integer
+  unit_kerja_pegawai text
+  pegawai_pergi date
+  pegawai_kembali date
+  Note: 'Tanpa primary key'
+}
+
+Table letters.pengirim_surat [headercolor: #B58A16] {
+  id_pengirim_surat integer [not null, default: `nextval('letters.seq_pengirim_surat'::regclass)`]
+  nama_pengirim varchar(100)
+  uraian text
+  Note: 'Tanpa primary key'
+}
+
+Table letters.provinsi [headercolor: #B58A16] {
+  id_prov integer [not null, default: `nextval('letters.seq_provinsi'::regclass)`]
+  nama text [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table letters.ref_leave [headercolor: #B58A16] {
+  id integer [not null, default: `nextval('letters.ref_leave_id_seq'::regclass)`]
+  leave_type varchar(100) [not null]
+  deleted integer [default: `0`, note: '0 - No Delete, 1 - Deleted']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  deletedby integer
+  deletedtime "timestamp(6) without time zone"
+  quota integer
+  unit varchar
+  Note: 'Tanpa primary key'
+}
+
+Table letters.sampel [headercolor: #B58A16] {
+  id integer [not null]
+  text varchar(50) [not null]
+  tanggal date [not null]
+  text_area text [not null]
+  waktu "time(6) without time zone"
+  Note: 'Tanpa primary key'
+}
+
+Table letters.sbm [headercolor: #B58A16] {
+  id_sbm integer [not null, default: `nextval('letters.seq_provinsi'::regclass)`]
+  daerah_sbm varchar(100)
+  perjadin_uh_sbm integer
+  perjadin_representasi_kapus_sbm integer
+  rapat_fullboard_luar_kantor integer
+  rapat_fullboard_dalam_kantor integer
+  hotel_eselon_i integer
+  hotel_eselon_ii integer
+  hotel_eselon_iii_gol_iv integer
+  hotel_eselon_iv_gol_iii integer
+  hotel_gol_i_ii integer
+  pesawat_bisnis integer
+  pesawat_ekonomi integer
+  transport_lokal integer
+  sewa_kendaraan integer
+  ta_sbm char(4)
+  uh_dlm_propinsi_pejabat_neg integer
+  uh_dlm_propinsi_gol4 integer
+  uh_dlm_propinsi_gol3 integer
+  uh_dlm_propinsi_gol2 integer
+  uh_dlm_propinsi_gol1 integer
+  uh_luar_propinsi_pejabat_neg integer
+  uh_luar_propinsi_gol4 integer
+  uh_luar_propinsi_gol3 integer
+  uh_luar_propinsi_gol2 integer
+  uh_luar_propinsi_gol1 integer
+  urep_dlm_daerah_bupati integer
+  urep_dlm_daerah_es2 integer
+  urep_luar_daerah_bupati integer
+  urep_luar_daerah_es2 integer
+  kode_provinsi integer
+  trans_pejabat_daerah bigint
+  trans_gol_iv_luar bigint
+  trans_gol_iii_luar bigint
+  trans_gol_ii_luar bigint
+  trans_gol_i_luar bigint
+  trans_gol_iv_dalam bigint
+  trans_gol_iii_dalam bigint
+  trans_gol_ii_dalam bigint
+  trans_gol_i_dalam bigint
+  Note: 'Tanpa primary key'
+}
+
+Table letters.sbm_detail [headercolor: #B58A16] {
+  id_sbm_detail integer [not null, default: `nextval('letters.sbm_detail_id_sbm_detail_seq'::regclass)`]
+  sbm_kode_provinsi integer
+  sbm_kode_kecamatan bpchar
+  roda_4 integer
+  roda_2 integer
+  Note: 'Tanpa primary key'
+}
+
+Table letters.spt [headercolor: #B58A16] {
+  id_spt integer [not null, default: `nextval('letters.seq_spt'::regclass)`]
+  kode_spt varchar(20) [not null]
+  no_spt varchar(25)
+  tanggal_spt date
+  nama_kegiatan_spt integer
+  provinsi_tujuan_spt integer
+  kota_daerah_tujuan varchar(100)
+  rapat_fullboard varchar(255)
+  tanggal_berangkat date
+  tanggal_kembali date
+  dasar text
+  isi_perintah text
+  biaya_instansi_lain varchar(255)
+  nama_instansi_penerima text
+  nama_pemohon varchar(50)
+  status_spt integer
+  butuh_spd varchar
+  kecamatan_daerah_tujuan varchar
+
+  indexes {
+    (id_spt, kode_spt) [pk]
+  }
+}
+
+Table letters.spt_detail [headercolor: #B58A16] {
+  id_spt_detail integer [pk, default: `nextval('letters.seq_spt_detail'::regclass)`]
+  kode_spt_detail varchar(20) [not null]
+  id_pegawai_detail varchar(20) [not null]
+  spd_status varchar(2)
+  kuitansi_status varchar(2)
+  laporan_status varchar(25)
+  tiket_status varchar(2)
+  tiket_upload varchar(25)
+  hotel_status varchar(255)
+  hotel_bill varchar(25)
+  surat_pernyataan varchar(25)
+  biaya_pesawat integer [default: `0`]
+  biaya_kereta integer [default: `0`]
+  biaya_kapal integer [default: `0`]
+  biaya_sewa_kendaraan integer [default: `0`]
+  biaya_penginapan integer [default: `0`]
+  biaya_transport_lokal integer [default: `0`]
+  biaya_transport_tujuan integer [default: `0`]
+  biaya_harian integer [default: `0`]
+  total_rencana_biaya integer [default: `0`]
+  pembayaran_diterima integer [default: `0`]
+  sisa_pembayaran integer [default: `0`]
+  spt_detail_status varchar(2)
+}
+
+Table letters.spt_log [headercolor: #B58A16] {
+  id_spt_log integer [pk, default: `nextval('letters.seq_spt_log'::regclass)`]
+  kode_spt_log varchar(20)
+  tanggal_log date
+  jam_log "time(6) without time zone"
+  status_log varchar(2)
+  catatan_log text
+  user_log varchar(50)
+}
+
+Table letters.status_spt [headercolor: #B58A16] {
+  id_status_spt integer [pk, default: `nextval('letters.seq_spt_log'::regclass)`]
+  nama_status_spt varchar(50)
+  role_status varchar(255)
+}
+
+Table letters.surat_keluar [headercolor: #B58A16] {
+  id_surat_keluar integer [pk, default: `nextval('letters.seq_surat_keluar'::regclass)`]
+  kategori varchar(50)
+  pengolah integer
+  no_surat varchar(50)
+  tanggal_surat date
+  perihal text
+  isi_ringkas text
+  tujuan_surat varchar(100)
+  file_surat varchar(50)
+  keterangan text
+  status_arsip integer
+  almari_surat_id integer
+  box_file varchar
+}
+
+Table letters.surat_masuk [headercolor: #B58A16] {
+  surat_masuk integer [pk, default: `nextval('letters.seq_surat_masuk'::regclass)`]
+  kategori varchar(50)
+  no_surat varchar(50)
+  tanggal_surat date
+  pengirim_surat varchar(150)
+  perihal text
+  isi_ringkas text
+  sifat_surat varchar(25)
+  file_surat varchar(50)
+  keterangan text
+  status_surat integer
+  nama_pengirim_surat varchar(150)
+  jabatan_pengirim_surat varchar(150)
+  status_arsip integer
+  almari_surat_id integer
+  box_file varchar
+  read_status integer [default: `0`]
+}
+
+Table letters.tujuan_surat [headercolor: #B58A16] {
+  id_tujuan_surat integer [pk, default: `nextval('letters.seq_tujuan_surat'::regclass)`]
+  alamat_tujuan varchar(100)
+  uraian text
+}
+
+Table letters.users [headercolor: #B58A16] {
+  id integer [pk, default: `nextval('letters.seq_users'::regclass)`]
+  ip_address varchar(15) [not null]
+  username varchar(100)
+  password varchar(255) [not null]
+  salt varchar(255)
+  email varchar(100) [not null]
+  activation_code varchar(40)
+  forgotten_password_code varchar(40)
+  forgotten_password_time integer
+  remember_code varchar(40)
+  created_on integer [not null]
+  last_login integer
+  active smallint
+  first_name varchar(50)
+  last_name varchar(50)
+  company varchar(100)
+  phone varchar(20)
+  golongan varchar(35)
+  jabatan integer
+}
+
+Table letters.users_groups [headercolor: #B58A16] {
+  id integer [pk, default: `nextval('letters.seq_users_groups'::regclass)`]
+  user_id integer [not null]
+  group_id integer [not null]
+}
+
+Table letters.web_management [headercolor: #B58A16] {
+  id integer [pk, default: `nextval('letters.seq_web_management'::regclass)`]
+  nama_web varchar(128)
+  deskripsi text
+  style_web integer
+}
+
+Table letters.web_style [headercolor: #B58A16] {
+  id_web_style integer [pk, default: `nextval('letters.seq_web_style'::regclass)`]
+  name_style varchar(50)
+  meta_color varchar(25)
+  navbar_color varchar(25)
+  box_color varchar(25)
+  box_bottom varchar(25)
+}
+
+Table master.general [headercolor: #C23B6E] {
+  id integer [not null]
+  tipe_master varchar(30) [not null]
+  nama_master varchar(100) [not null]
+
+  indexes {
+    (id, tipe_master) [pk]
+  }
+}
+
+Table master.mst_berita [headercolor: #C23B6E] {
+  id integer [pk]
+  judul varchar(255) [not null]
+  caption varchar(200)
+  path_img varchar(255)
+  isi_berita text [not null]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime timestamp [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime timestamp [not null, default: `now()`]
+}
+
+Table master.mst_detail_cuti_besar [headercolor: #C23B6E] {
+  id bigint [pk, default: `nextval('master.mst_detail_cuti_besar_id_seq'::regclass)`]
+  nama text [not null]
+  id_jenis_cuti varchar(50)
+}
+
+Table master.mst_detail_cuti_negara [headercolor: #C23B6E] {
+  id bigint [pk, default: `nextval('master.mst_detail_cuti_negara_id_seq'::regclass)`]
+  nama text [not null]
+  id_jenis_cuti varchar(50)
+}
+
+Table master.mst_detail_cuti_penting [headercolor: #C23B6E] {
+  id bigint [pk, default: `nextval('master.mst_detail_cuti_penting_id_seq'::regclass)`]
+  nama text [not null]
+  id_jenis_cuti varchar(50)
+}
+
+Table master.mst_detail_cuti_sakit [headercolor: #C23B6E] {
+  id bigint [pk, default: `nextval('master.mst_detail_cuti_sakit_id_seq'::regclass)`]
+  nama text [not null]
+  id_jenis_cuti varchar(50)
+}
+
+Table master.mst_diklat_lainnya [headercolor: #C23B6E] {
+  id_diklat_lainnya varchar(5) [pk]
+  nama_diklat_lainnya varchar(100) [not null]
+}
+
+Table master.mst_diklat_struktural [headercolor: #C23B6E] {
+  id_diklat_struktural varchar(50) [pk]
+  nama_diklat_struktural varchar(100) [not null]
+}
+
+Table master.mst_divisi [headercolor: #C23B6E] {
+  id varchar(191) [pk]
+  nama_divisi varchar(191) [not null]
+  created_by varchar(191)
+  created_time "timestamp(0) without time zone"
+  updated_by varchar(191)
+  updated_time "timestamp(0) without time zone"
+  is_deleted bool [not null, default: `false`]
+}
+
+Table master.mst_dokumen [headercolor: #C23B6E] {
+  id integer [pk, default: `nextval('master.mst_dokumen_id_seq'::regclass)`]
+  nama varchar(255) [not null]
+  path_doc varchar(255)
+}
+
+Table master.mst_gaji_pokok [headercolor: #C23B6E] {
+  id integer [pk]
+  id_golongan_ruang bigint [not null]
+  masa_kerja_golongan bigint [not null]
+  tahun bigint [not null]
+  gaji_pokok float8 [not null]
+  tppcpns float8 [not null]
+  tpppns float8 [not null]
+}
+
+Table master.mst_home_banner [headercolor: #C23B6E] {
+  id integer [pk]
+  isi_banner text
+  text1 varchar
+  text2 varchar
+  background varchar
+  cover_width integer
+  cover_height integer
+}
+
+Table master.mst_jurusan_pendidikan [headercolor: #C23B6E] {
+  id integer [pk]
+  id_jurusan_pendidikan varchar(7) [not null, unique]
+  nama_jurusan_pendidikan varchar(100) [not null]
+  id_tingkat_pendidikan varchar(50) [not null]
+  nama_pendidikan varchar(50) [not null]
+  id_golongan_awal varchar(50) [not null]
+  id_golongan_akhir varchar(50) [not null]
+  rumpun varchar(50) [not null]
+}
+
+Table master.mst_instansi_induk [headercolor: #C23B6E] {
+  id_instansi_induk varchar(50) [pk]
+  nama_instansi_induk varchar(100) [not null]
+}
+
+Table master.mst_unit_kerja [headercolor: #C23B6E] {
+  id integer [pk]
+  id_unit_kerja varchar(12) [not null, unique]
+  id_instansi varchar(12) [not null]
+  nama_unit_kerja varchar(100) [not null]
+  jabatan varchar(200) [not null]
+  tunit varchar(20)
+  id_eselon varchar(20) [not null]
+  ket varchar(20)
+  parentid varchar(12)
+  id_mst_unit_organisasi integer [not null, default: `0`]
+  status integer
+  id_unit_kerja_baru varchar(12) [unique]
+  keterangan varchar(100)
+  deleted integer
+  id_jenis_kantor integer
+}
+
+Table master.mst_jabatan_korpri [headercolor: #C23B6E] {
+  id_jabatan_korpri char(2) [pk]
+  nama_jabatan_korpri varchar(100) [not null]
+}
+
+Table master.mst_jabatan_negara [headercolor: #C23B6E] {
+  id_jabatan_negara varchar(50) [pk]
+  nama_jabatan_negara varchar(100) [not null]
+}
+
+Table master.mst_jabatan_unitkerja [headercolor: #C23B6E] {
+  id bigint [pk, default: `nextval('master.mst_jabatan_unitkerja_id_seq'::regclass)`]
+  id_instansi_kerja varchar(5) [not null]
+  id_unit_kerja varchar(12) [not null]
+  jenis_jabatan integer [not null]
+  id_eselon char(2) [not null]
+  id_jabatan varchar(200) [not null]
+  nama_jabatan varchar(100) [not null]
+  nip varchar(50)
+  jml integer
+}
+
+Table master.mst_jenis_bintang_jasa [headercolor: #C23B6E] {
+  id_jenis_bintang_jasa varchar(10) [pk]
+  nama_jenis_bintang_jasa text [not null]
+}
+
+Table master.mst_jenis_cuti [headercolor: #C23B6E] {
+  id_jenis_cuti varchar(50) [pk]
+  nama_cuti varchar(100) [not null]
+}
+
+Table master.mst_jenis_guru [headercolor: #C23B6E] {
+  id_jenis_guru varchar(10) [pk]
+  nama_jenis_guru text [not null]
+}
+
+Table master.mst_jenis_hukuman [headercolor: #C23B6E] {
+  id_jenis_hukuman varchar(50) [pk]
+  tingkat_hukuman bigint [note: '1. Ringan 2. Sedang 3. Berat']
+  nama_hukuman varchar(255) [not null]
+}
+
+Table master.mst_jenis_kantor [headercolor: #C23B6E] {
+  id integer [pk]
+  office_type varchar(255) [not null]
+  office_type_abbreviation varchar(50)
+  level_office_type varchar(50)
+  created_time timestamp
+  updated_time timestamp
+}
+
+Table master.mst_jenis_naik_pangkat [headercolor: #C23B6E] {
+  id_jenis_naik_pangkat varchar(50) [pk]
+  nama_jenis_naik_pangkat varchar(100) [not null]
+}
+
+Table master.mst_jenis_organisasi [headercolor: #C23B6E] {
+  id_jenis_organisasi varchar(50) [pk]
+  nama_jenis_organisasi varchar(50) [not null]
+}
+
+Table master.mst_kantor_bayar [headercolor: #C23B6E] {
+  id_kantor_bayar varchar(5) [pk]
+  nama_kantor_bayar varchar(100) [not null]
+}
+
+Table master.mst_kedudukan_pegawai [headercolor: #C23B6E] {
+  id_kedudukan_pegawai varchar(50) [pk]
+  nama_kedudukan_pegawai varchar(50) [not null]
+}
+
+Table master.mst_kelompok_jabatan3 [headercolor: #C23B6E] {
+  id integer [pk]
+  id_kelompok_jabatan integer
+  col3 integer
+  col4 varchar(4) [default: `NULL::character varying`]
+  nama_kelompok_jabatan varchar(90) [default: `NULL::character varying`]
+  col6 bigint
+  col7 numeric(11,3) [default: `NULL::numeric`]
+  col8 varchar(19) [default: `NULL::character varying`]
+  col9 integer
+  col10 varchar(4) [default: `NULL::character varying`]
+}
+
+Table master.mst_kelompok_usia [headercolor: #C23B6E] {
+  id_kelompok_usia varchar(50) [pk]
+  usia bigint [not null]
+  usia_2 bigint [not null]
+  grup bigint [not null]
+}
+
+Table master.mst_komponen_gaji [headercolor: #C23B6E] {
+  id bigint [pk]
+  kode_komponen varchar(50) [not null, unique]
+  kelompok_komponen varchar(100) [not null]
+  deskripsi_komponen varchar(255)
+  kode_akunting_komponen varchar(100)
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+}
+
+Table master.mst_masa_kerja [headercolor: #C23B6E] {
+  id_masa_kerja varchar(5) [pk]
+  masa_kerja varchar(50) [not null]
+}
+
+Table master.mst_office [headercolor: #C23B6E] {
+  id integer [pk, default: `nextval('master.mst_office_id_seq'::regclass)`]
+  office_name varchar(200) [not null]
+  office_address varchar(2000)
+  office_time_id integer [not null]
+  created_at "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by varchar(100)
+  updated_at "timestamp(6) without time zone"
+  updated_by varchar(100)
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  deleted_at "timestamp(6) without time zone"
+}
+
+Table master.mst_office_time [headercolor: #C23B6E] {
+  id integer [pk]
+  time_name varchar(255)
+  start_time time
+  end_time time
+  createdby smallint
+  createdtime timestamp
+  updatedby smallint
+  updatedtime timestamp
+  deleted varchar(1)
+  deletedby smallint
+  deletedtime timestamp
+  deleted_at timestamp
+  updated_at timestamp
+  updated_by smallint
+  created_at timestamp
+}
+
+Table master.mst_pendidikan_fungsional [headercolor: #C23B6E] {
+  id_pendidikan_fungsional varchar(50) [pk]
+  nama_pendidikan_fungsional varchar(100) [not null]
+}
+
+Table master.mst_pendidikan_teknik [headercolor: #C23B6E] {
+  id_pendidikan_teknik varchar(50) [pk]
+  nama_pendidikan_teknik varchar(70) [not null]
+}
+
+Table master.mst_peraturan [headercolor: #C23B6E] {
+  id integer [pk, default: `nextval('master.mst_peraturan_id_seq'::regclass)`]
+  nama varchar(64) [not null]
+}
+
+Table master.mst_persetujuan_cuti [headercolor: #C23B6E] {
+  id bigint [pk, default: `nextval('master.mst_persetujuan_cuti_id_seq'::regclass)`]
+  nama text [not null]
+}
+
+Table master.mst_status_perkawinan [headercolor: #C23B6E] {
+  id_status_perkawinan integer [pk]
+  nama_status_perkawinan varchar(50) [not null]
+}
+
+Table master.mst_stlud [headercolor: #C23B6E] {
+  id_stlud integer [pk]
+  nama_stlud varchar(200) [default: `NULL::character varying`]
+}
+
+Table master.mst_sub_aturan [headercolor: #C23B6E] {
+  id integer [pk, default: `nextval('master.mst_sub_aturan_id_seq'::regclass)`]
+  id_peraturan bigint [not null]
+  nama text [not null]
+  keterangan text [not null]
+  tahun varchar(4)
+  path_doc text
+}
+
+Table master.mst_subjenis_cuti [headercolor: #C23B6E] {
+  id integer [pk, default: `nextval('master.mst_subjenis_cuti_id_seq'::regclass)`]
+  id_jenis_cuti varchar(2) [not null]
+  nama text [not null]
+  keterangan text
+}
+
+Table master.mst_suku [headercolor: #C23B6E] {
+  id integer [pk]
+  nama_suku varchar(100) [not null]
+}
+
+Table master.mst_tingkat_hukuman [headercolor: #C23B6E] {
+  id integer [pk]
+  nama varchar(100) [not null]
+}
+
+Table master.mst_unit_organisasi [headercolor: #C23B6E] {
+  id integer [pk, default: `nextval('master.mst_unit_organisasi_id_seq'::regclass)`]
+  kode varchar(8) [not null]
+  nama varchar(256) [not null]
+  isdeleted integer [default: `0`]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+}
+
+Table master.mst_wilayah [headercolor: #C23B6E] {
+  id_wilayah varchar(10) [pk]
+  nama_wilayah varchar(100) [not null]
+  ibu_kota varchar(50) [default: `NULL::character varying`]
+  id_instansi_induk varchar(50) [default: `NULL::character varying`]
+  tingkat_wilayah integer [not null]
+}
+
+Table pojok_aparatur.announcements [headercolor: #2A8FA6] {
+  id uuid [pk]
+  title varchar(255) [not null]
+  contents text [not null]
+  images varchar(255) [not null]
+  status integer [not null, note: '2 : Draft; 1 : Publish']
+  viewed integer [not null]
+  slug varchar(255) [not null]
+  created_by integer [not null]
+  updated_by integer [not null]
+  deleted_by integer
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  deleted_at "timestamp(0) without time zone"
+}
+
+Table pojok_aparatur.auto_numbers [headercolor: #2A8FA6] {
+  id integer [pk]
+  name varchar(32) [not null]
+  number integer [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+}
+
+Table pojok_aparatur.consultation_details [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer
+  created_at "timestamp(0) without time zone"
+  updated_by integer
+  updated_at "timestamp(0) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(0) without time zone"
+  consultation_id uuid [not null]
+  comment text
+  consultation_details_id uuid
+}
+
+Table pojok_aparatur.consultations [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer
+  created_at "timestamp(6) without time zone"
+  updated_by integer
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  consultation_no varchar
+  consultation_date date
+  title varchar
+  question text
+  slug varchar
+}
+
+Table pojok_aparatur.events [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  title varchar
+  contents text
+  images varchar
+  status integer [default: `0`, note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+}
+
+Table pojok_aparatur.failed_jobs [headercolor: #2A8FA6] {
+  id bigint [pk]
+  uuid varchar(255) [not null, unique]
+  connection text [not null]
+  queue text [not null]
+  payload text [not null]
+  exception text [not null]
+  failed_at "timestamp(0) without time zone" [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table pojok_aparatur.galleries [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  title varchar
+  status integer [default: `0`, note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+}
+
+Table pojok_aparatur.gallery_images [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  galleries_id uuid [not null]
+  image varchar
+  image_title varchar
+  slug varchar
+}
+
+Table pojok_aparatur.home_images [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  image1 text
+  image2 text
+  image3 text
+}
+
+Table pojok_aparatur.link [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  link_name varchar
+  link varchar
+  link_order integer
+  status integer [default: `0`, note: '2 : Draft; 1 : Publish']
+  slug varchar
+}
+
+Table pojok_aparatur.menus [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer
+  created_at "timestamp(0) without time zone"
+  updated_by integer
+  updated_at "timestamp(0) without time zone"
+  deleted integer [note: '0 - No delete, 1- Deleted']
+  deleted_by integer
+  deleted_at "timestamp(0) without time zone"
+  menu_name varchar
+  parent_menu_id uuid
+  link varchar
+  publish integer [note: '2 : Draft; 1 : Publish']
+  type varchar
+  order integer
+  slug varchar
+  from_table_id uuid
+  from_table varchar
+}
+
+Table pojok_aparatur.migrations [headercolor: #2A8FA6] {
+  id integer [pk]
+  migration varchar(255) [not null]
+  batch integer [not null]
+}
+
+Table pojok_aparatur.model_has_permissions [headercolor: #2A8FA6] {
+  permission_id bigint [not null]
+  model_type varchar(255) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (permission_id, model_id, model_type) [pk]
+  }
+}
+
+Table pojok_aparatur.model_has_roles [headercolor: #2A8FA6] {
+  role_id bigint [not null]
+  model_type varchar(255) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (role_id, model_id, model_type) [pk]
+  }
+}
+
+Table pojok_aparatur.news [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  news_categories_id uuid [not null]
+  title varchar
+  description varchar
+  contents text
+  images varchar
+  status integer [note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+  headline integer [note: '0 : Tidak ; 1 : Iya']
+}
+
+Table pojok_aparatur.news_categories [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  category_name varchar
+  slug varchar
+}
+
+Table pojok_aparatur.page_categories [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer
+  created_at "timestamp(6) without time zone"
+  updated_by integer
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  category_name varchar
+  slug varchar
+}
+
+Table pojok_aparatur.pages [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer
+  created_at "timestamp(6) without time zone"
+  updated_by integer
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  page_categories_id uuid [not null]
+  title varchar
+  contents text
+  images varchar
+  status integer [note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+}
+
+Table pojok_aparatur.password_resets [headercolor: #2A8FA6] {
+  email varchar(255) [not null]
+  token varchar(255) [not null]
+  created_at "timestamp(0) without time zone"
+  Note: 'Tanpa primary key'
+}
+
+Table pojok_aparatur.permissions [headercolor: #2A8FA6] {
+  id bigint [pk]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  label varchar
+}
+
+Table pojok_aparatur.personal_access_tokens [headercolor: #2A8FA6] {
+  id bigint [pk]
+  tokenable_type varchar(255) [not null]
+  tokenable_id bigint [not null]
+  name varchar(255) [not null]
+  token varchar(64) [not null, unique]
+  abilities text
+  last_used_at "timestamp(0) without time zone"
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+}
+
+Table pojok_aparatur.products [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  title varchar
+  contents text
+  images varchar
+  status integer [note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+}
+
+Table pojok_aparatur.program [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer [not null]
+  deleted_at "timestamp(6) without time zone"
+  program_name varchar
+  fiscal_year integer
+  detail text
+  images varchar
+  percentage integer [default: `0`]
+  status integer [default: `0`, note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+}
+
+Table pojok_aparatur.publications [headercolor: #2A8FA6] {
+  id uuid [pk]
+  created_by integer [not null]
+  created_at "timestamp(6) without time zone"
+  updated_by integer [not null]
+  updated_at "timestamp(6) without time zone"
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+  title varchar
+  contents text
+  images varchar
+  status integer [default: `0`, note: '2 : Draft; 1 : Publish']
+  viewed integer
+  slug varchar
+}
+
+Table pojok_aparatur.role_has_permissions [headercolor: #2A8FA6] {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+
+  indexes {
+    (permission_id, role_id) [pk]
+  }
+}
+
+Table pojok_aparatur.roles [headercolor: #2A8FA6] {
+  id bigint [pk]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+}
+
+Table pojok_aparatur.sessions [headercolor: #2A8FA6] {
+  id varchar(255) [pk]
+  user_id bigint
+  ip_address varchar(45)
+  user_agent text
+  payload text [not null]
+  last_activity integer [not null]
+}
+
+Table pojok_aparatur.users [headercolor: #2A8FA6] {
+  id bigint [pk]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  email_verified_at "timestamp(0) without time zone"
+  password varchar(255) [not null]
+  remember_token varchar(100)
+  current_team_id bigint
+  profile_photo_path varchar(2048)
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  two_factor_secret text
+  two_factor_recovery_codes text
+  is_admin bool [default: `false`]
+  approved_at "timestamp(0) without time zone"
+  approved_by integer
+  phone_no varchar(20)
+  address varchar(255)
+  institution varchar(200)
+  deleted_by integer
+  deleted_at "timestamp(6) without time zone"
+}
+
+Table portal.failed_jobs [headercolor: #6B7A2A] {
+  id bigint [pk]
+  connection text [not null]
+  queue text [not null]
+  payload text [not null]
+  exception text [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table portal.model_has_permissions [headercolor: #6B7A2A] {
+  permission_id bigint [not null]
+  model_type varchar(255) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (permission_id, model_id, model_type) [pk]
+  }
+}
+
+Table portal.model_has_roles [headercolor: #6B7A2A] {
+  role_id bigint [not null]
+  model_type varchar(255) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (role_id, model_id, model_type) [pk]
+  }
+}
+
+Table portal.password_resets [headercolor: #6B7A2A] {
+  email varchar(255) [not null]
+  token varchar(255) [not null]
+  created_at timestamp
+  Note: 'Tanpa primary key'
+}
+
+Table portal.permissions [headercolor: #6B7A2A] {
+  id bigint [pk]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table portal.role_has_permissions [headercolor: #6B7A2A] {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+
+  indexes {
+    (permission_id, role_id) [pk]
+  }
+}
+
+Table portal.roles [headercolor: #6B7A2A] {
+  id bigint [pk]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table portal.sys_menu [headercolor: #6B7A2A] {
+  id integer [pk]
+  name varchar(128)
+  url varchar(255) [not null]
+  parentid bigint
+  keterangan varchar(255)
+  icon varchar(50) [not null]
+  sort bigint [not null]
+  isactive bigint [not null]
+  parent_single bigint
+}
+
+Table portal.telescope_entries [headercolor: #6B7A2A] {
+  sequence bigint [pk]
+  uuid uuid [not null, unique]
+  batch_id uuid [not null]
+  family_hash varchar(255)
+  should_display_on_index bool [not null, default: `true`]
+  type varchar(20) [not null]
+  content text [not null]
+  created_at timestamp
+}
+
+Table portal.telescope_entries_tags [headercolor: #6B7A2A] {
+  entry_uuid uuid [not null]
+  tag varchar(255) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table portal.telescope_monitoring [headercolor: #6B7A2A] {
+  tag varchar(255) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table portal.users [headercolor: #6B7A2A] {
+  id integer [pk]
+  nip varchar(255) [not null, unique]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  email_verified_at "timestamp(6) without time zone"
+  password varchar(255) [not null]
+  remember_token varchar(100)
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+Table public.failed_jobs [headercolor: #8A6248] {
+  id bigint [pk]
+  connection text [not null]
+  queue text [not null]
+  payload text [not null]
+  exception text [not null]
+  failed_at "timestamp(0) without time zone" [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table public.migrations [headercolor: #8A6248] {
+  id integer [pk]
+  migration varchar(191) [not null]
+  batch integer [not null]
+}
+
+Table public.oauth_access_tokens [headercolor: #8A6248] {
+  id varchar(100) [pk]
+  user_id bigint
+  client_id bigint [not null]
+  name varchar(255)
+  scopes text
+  revoked bool [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  expires_at "timestamp(0) without time zone"
+}
+
+Table public.oauth_auth_codes [headercolor: #8A6248] {
+  id varchar(100) [pk]
+  user_id bigint [not null]
+  client_id bigint [not null]
+  scopes text
+  revoked bool [not null]
+  expires_at "timestamp(0) without time zone"
+}
+
+Table public.oauth_clients [headercolor: #8A6248] {
+  id bigint [not null]
+  user_id bigint
+  name varchar(255) [not null]
+  secret varchar(100)
+  provider varchar(255)
+  redirect text [not null]
+  personal_access_client bool [not null]
+  password_client bool [not null]
+  revoked bool [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  Note: 'Tanpa primary key'
+}
+
+Table public.oauth_personal_access_clients [headercolor: #8A6248] {
+  id bigint [not null]
+  client_id bigint [not null]
+  created_at "timestamp(0) without time zone"
+  updated_at "timestamp(0) without time zone"
+  Note: 'Tanpa primary key'
+}
+
+Table public.oauth_refresh_tokens [headercolor: #8A6248] {
+  id varchar(100) [pk]
+  access_token_id varchar(100) [not null]
+  revoked bool [not null]
+  expires_at "timestamp(0) without time zone"
+}
+
+Table public.telescope_entries [headercolor: #8A6248] {
+  sequence bigint [pk]
+  uuid uuid [not null, unique]
+  batch_id uuid [not null]
+  family_hash varchar(191)
+  should_display_on_index bool [not null, default: `true`]
+  type varchar(20) [not null]
+  content text [not null]
+  created_at "timestamp(0) without time zone"
+}
+
+Table public.telescope_entries_tags [headercolor: #8A6248] {
+  entry_uuid uuid [not null]
+  tag varchar(191) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table public.telescope_monitoring [headercolor: #8A6248] {
+  tag varchar(191) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table sitibel.action_history_izin_seleksi_ibel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_izin_seleksi_ibel integer [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_izin_seleksi_tubel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_izin_seleksi_tubel "integer CONSTRAINT action_history_izin_seleksi_tube_id_izin_seleksi_tubel_not_null" [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_pemberhentian_jabatan [headercolor: #5A6B85] {
+  id integer [pk]
+  id_pemberhentian_jabatan "integer CONSTRAINT action_history_pemberhentian__id_pemberhentian_jabatan_not_null" [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_pengangkatan_jabatan [headercolor: #5A6B85] {
+  id integer [pk]
+  id_pengangkatan_jabatan "integer CONSTRAINT action_history_pengangkatan_ja_id_pengangkatan_jabatan_not_null" [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_permohonan_ibel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_ibel integer [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_permohonan_skb [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_skb integer [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_permohonan_tubel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_tubel integer [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_perpanjangan_tubel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_perpanjangan_tubel "integer CONSTRAINT action_history_perpanjangan_tube_id_perpanjangan_tubel_not_null" [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.action_history_pindah_jurusan_ibel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_pindah_jurusan_ibel "integer CONSTRAINT action_history_pindah_jurusan_i_id_pindah_jurusan_ibel_not_null" [not null]
+  nip varchar(20) [not null]
+  action smallint [not null]
+  comment text
+  created_at timestamp
+  updated_at timestamp
+  hasil_penelaahan text
+}
+
+Table sitibel.aduan [headercolor: #5A6B85] {
+  id integer [pk]
+  subjek varchar(255) [not null]
+  created_by integer
+  updated_by integer
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+Table sitibel.aduan_balasan [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_aduan integer [not null]
+  isi text [not null]
+  created_by integer
+  updated_by integer
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+Table sitibel.izin_seleksi_ibel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_jenjang_pendidikan integer
+  id_perguruan_tinggi integer
+  nama_perguruan_tinggi varchar(255)
+  id_negara_perguruan_tinggi integer [not null, default: `104`]
+  bidang_pendidikan varchar(255)
+  id_jurusan_pendidikan varchar(7)
+  akreditasi varchar(20)
+  nip varchar(20) [not null]
+  no_urut_persetujuan varchar(25)
+  tanggal_persetujuan date
+  keterangan_persetujuan text
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  signed_doc_path varchar(255)
+}
+
+Table sitibel.izin_seleksi_tubel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_jenjang_pendidikan integer
+  id_perguruan_tinggi integer
+  nama_perguruan_tinggi varchar(255)
+  id_negara_perguruan_tinggi integer [not null, default: `104`]
+  bidang_pendidikan varchar(255)
+  id_jurusan_pendidikan varchar(7)
+  id_sumber_pembiayaan smallint
+  jaminan_pembiayaan varchar(255)
+  tahun_pembiayaan integer
+  nip varchar(20) [not null]
+  no_urut_persetujuan varchar(25)
+  tanggal_persetujuan date
+  keterangan_persetujuan text
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  signed_doc_path varchar(255)
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  status_jabatan integer
+  tanggal_seleksi date
+  status_lolos_seleksi integer [default: `0`]
+  pangkat_penandatangan varchar(255)
+  status_plt_penandatangan integer [default: `0`]
+}
+
+Table sitibel.permohonan_ibel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_izin_seleksi_ibel integer [not null]
+  no_urut_persetujuan varchar(25)
+  tanggal_persetujuan date
+  keterangan_persetujuan text
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  tanggal_mulai date
+  tanggal_selesai date
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  signed_doc_path varchar(255)
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+}
+
+Table sitibel.permohonan_skb [headercolor: #5A6B85] {
+  id integer [pk]
+  id_jenjang_pendidikan integer
+  id_perguruan_tinggi integer
+  nama_perguruan_tinggi varchar(255)
+  id_negara_perguruan_tinggi integer [not null, default: `104`]
+  bidang_pendidikan varchar(255)
+  id_jurusan_pendidikan varchar(7)
+  akreditasi varchar(20)
+  nip varchar(20) [not null]
+  no_urut_persetujuan varchar(25)
+  tanggal_persetujuan date
+  keterangan_persetujuan text
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  nomor_ijazah varchar(50)
+  tahun_kelulusan integer
+  nilai_ipk varchar(5)
+  signed_doc_path varchar(255)
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  tanggal_mulai date
+  pangkat_penandatangan varchar(255)
+  status_plt_penandatangan integer [default: `0`]
+}
+
+Table sitibel.permohonan_tubel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_izin_seleksi_tubel integer [not null]
+  no_urut_persetujuan varchar(25)
+  tanggal_persetujuan date
+  keterangan_persetujuan text
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  tanggal_mulai date
+  tanggal_selesai date
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  signed_doc_path varchar(255)
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  status_konfirmasi_selesai integer [default: `0`]
+  tanggal_konfirmasi_selesai date
+  pangkat_penandatangan varchar(255)
+  status_plt_penandatangan integer [default: `0`]
+}
+
+Table sitibel.dokumen_izin_seleksi_ibel [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_izin_seleksi_ibel integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_izin_seleksi_tubel [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_izin_seleksi_tubel integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_pemberhentian_jabatan [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_pemberhentian_jabatan integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_pengangkatan_jabatan [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_pengangkatan_jabatan integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_permohonan_ibel [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_permohonan_ibel integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_permohonan_skb [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_permohonan_skb integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_permohonan_tubel [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_permohonan_tubel integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_perpanjangan_tubel [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_perpanjangan_tubel integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.dokumen_pindah_jurusan_ibel [headercolor: #5A6B85] {
+  id bigint [pk]
+  id_dokumen_persyaratan integer [not null]
+  id_pindah_jurusan_ibel integer [not null]
+  file varchar(255)
+  keterangan varchar(255)
+}
+
+Table sitibel.kualifikasi_pendidikan [headercolor: #5A6B85] {
+  id integer [pk]
+  id_jurusan_pendidikan varchar(7) [not null]
+  id_unit_kerja varchar(12) [not null]
+  id_jenjang_pendidikan integer [not null]
+}
+
+Table sitibel.ref_jenjang_pendidikan [headercolor: #5A6B85] {
+  id integer [pk]
+  kode varchar(10) [not null]
+  nama varchar(255) [not null]
+  batas_umur integer [default: `0`]
+}
+
+Table sitibel.ref_jurusan_pendidikan [headercolor: #5A6B85] {
+  id varchar(7) [pk]
+  nama_jurusan varchar(100) [not null]
+  id_jenjang_pendidikan integer [not null]
+  nama_pendidikan varchar(50) [not null]
+}
+
+Table sitibel.ref_sumber_pembiayaan [headercolor: #5A6B85] {
+  id integer [pk]
+  nama varchar(255) [not null, unique]
+}
+
+Table sitibel.migrations [headercolor: #5A6B85] {
+  id integer [pk]
+  migration varchar(255) [not null]
+  batch integer [not null]
+}
+
+Table sitibel.model_has_permissions [headercolor: #5A6B85] {
+  permission_id integer [not null]
+  model_type varchar(255) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (permission_id, model_id, model_type) [pk]
+  }
+}
+
+Table sitibel.model_has_roles [headercolor: #5A6B85] {
+  role_id integer [not null]
+  model_type varchar(255) [not null]
+  model_id bigint [not null]
+
+  indexes {
+    (role_id, model_id, model_type) [pk]
+  }
+}
+
+Table sitibel.nomor_max [headercolor: #5A6B85] {
+  tahun integer [pk]
+  izin_seleksi_ibel integer [not null, default: `0`]
+  izin_seleksi_tubel integer [not null, default: `0`]
+  permohonan_ibel integer [not null, default: `0`]
+  permohonan_tubel integer [not null, default: `0`]
+  permohonan_skb integer [not null, default: `0`]
+  perpanjangan_tubel integer [default: `0`]
+  pemberhentian_jabatan integer [default: `0`]
+  pengangkatan_jabatan integer [default: `0`]
+}
+
+Table sitibel.notif_wa [headercolor: #5A6B85] {
+  id integer [pk]
+  label varchar(255) [not null]
+  content text [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table sitibel.notifications [headercolor: #5A6B85] {
+  id char(36) [pk]
+  type varchar(191) [not null]
+  notifiable_type varchar(191) [not null]
+  notifiable_id bigint [not null]
+  data text [not null]
+  read_at timestamp
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table sitibel.pemberhentian_jabatan [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_tubel integer
+  tanggal_persetujuan date
+  no_surat_persetujuan varchar(25)
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  tmt_pemberhentian date
+  angka_kredit float8
+  id_pejabat_penetap varchar(255)
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  signed_doc_path varchar(255)
+  pangkat_penandatangan varchar(255)
+  status_plt_penandatangan integer [default: `0`]
+}
+
+Table sitibel.penandatangan [headercolor: #5A6B85] {
+  id integer [pk]
+  nama varchar(255) [not null]
+  nip varchar(255) [not null]
+  pangkat varchar(255) [not null]
+  status_plt integer [default: `0`]
+}
+
+Table sitibel.pengangkatan_jabatan [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_tubel integer
+  tanggal_persetujuan date
+  no_surat_persetujuan varchar(25)
+  keterangan_surat_rekomendasi varchar(255)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  tmt_pengangkatan date
+  angka_kredit varchar(20)
+  acuan_tunjangan varchar(255)
+  nilai_tunjangan float8
+  nama_surat_pengembalian varchar(255)
+  perihal_surat_pengembalian varchar(255)
+  nomor_surat_pengembalian varchar(255)
+  nama_tunjangan varchar(255)
+  id_pejabat_penetap varchar(4)
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  signed_doc_path varchar(255)
+  pangkat_penandatangan varchar(255)
+  status_plt_penandatangan integer [default: `0`]
+}
+
+Table sitibel.permissions [headercolor: #5A6B85] {
+  id integer [pk]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table sitibel.perpanjangan_tubel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_tubel integer
+  tanggal_selesai_lama date
+  tanggal_selesai_baru date
+  tanggal_persetujuan date
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+  signed_doc_path varchar(255)
+  tmt_perpanjangan date
+  tahun_akademik varchar(30)
+  tanggal_mulai_baru date
+  no_surat_persetujuan varchar(25)
+  nomor_surat_rekomendasi varchar(50)
+  tanggal_surat_rekomendasi varchar(50)
+  perihal_surat_rekomendasi varchar(255)
+  keterangan_surat_rekomendasi varchar(255)
+  id_pejabat_penetap varchar(4)
+  keterangan_surat_kampus varchar(255)
+  nomor_surat_kampus varchar(50)
+  perihal_surat_kampus varchar(255)
+  pangkat_penandatangan varchar(255)
+  status_plt_penandatangan integer [default: `0`]
+}
+
+Table sitibel.pindah_jurusan_ibel [headercolor: #5A6B85] {
+  id integer [pk]
+  id_permohonan_ibel integer
+  id_jenjang_pendidikan_lama integer
+  id_jenjang_pendidikan_baru integer
+  id_perguruan_tinggi_lama char(1)
+  id_perguruan_tinggi_baru char(1)
+  nama_perguruan_tinggi_lama varchar(255)
+  nama_perguruan_tinggi_baru varchar(255)
+  id_negara_perguruan_tinggi_lama integer [not null, default: `104`]
+  id_negara_perguruan_tinggi_baru integer [not null, default: `104`]
+  bidang_pendidikan_lama varchar(255)
+  bidang_pendidikan_baru varchar(255)
+  id_jurusan_pendidikan_lama varchar(7)
+  id_jurusan_pendidikan_baru varchar(7)
+  tanggal_persetujuan date
+  status smallint [not null, default: `0`]
+  created_at timestamp
+  updated_at timestamp
+  nama_penandatangan varchar(255)
+  nip_penandatangan varchar(255)
+}
+
+Table sitibel.ref_dokumen_persyaratan [headercolor: #5A6B85] {
+  id integer [pk]
+  nama varchar(255) [not null]
+  template varchar(255)
+  seleksi_tubel smallint [not null, default: `0`]
+  permohonan_tubel smallint [not null, default: `0`]
+  perpanjangan_tubel smallint [not null, default: `0`]
+  pindah_jurusan_ibel smallint [not null, default: `0`]
+  seleksi_ibel smallint [not null, default: `0`]
+  permohonan_ibel smallint [not null, default: `0`]
+  permohonan_skb smallint [not null, default: `0`]
+  pemberhentian_jabatan smallint [default: `0`]
+  pengangkatan_jabatan smallint [default: `0`]
+}
+
+Table sitibel.ref_negara [headercolor: #5A6B85] {
+  id integer [pk]
+  nama varchar(255) [not null]
+  kode char(2) [not null]
+}
+
+Table sitibel.ref_penyelenggara [headercolor: #5A6B85] {
+  id integer [pk]
+  nama varchar(255) [not null, unique]
+}
+
+Table sitibel.role_has_permissions [headercolor: #5A6B85] {
+  permission_id integer [not null]
+  role_id integer [not null]
+
+  indexes {
+    (permission_id, role_id) [pk]
+  }
+}
+
+Table sitibel.roles [headercolor: #5A6B85] {
+  id integer [pk]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table sitibel.telescope_entries [headercolor: #5A6B85] {
+  sequence bigint [pk]
+  uuid char(36) [not null, unique]
+  batch_id char(36) [not null]
+  family_hash varchar(255)
+  should_display_on_index bool [not null, default: `true`]
+  type varchar(20) [not null]
+  content text [not null]
+  created_at timestamp
+}
+
+Table sitibel.telescope_entries_tags [headercolor: #5A6B85] {
+  entry_uuid char(36) [not null]
+  tag varchar(255) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table sitibel.telescope_monitoring [headercolor: #5A6B85] {
+  tag varchar(255) [not null]
+  Note: 'Tanpa primary key'
+}
+
+Table sitibel.users [headercolor: #5A6B85] {
+  id integer [pk]
+  username varchar(150) [not null, unique]
+  password varchar(255) [not null]
+  remember_token varchar(100)
+  last_login timestamp
+  active smallint [not null, default: `1`]
+  created_at timestamp
+  updated_at timestamp
+  email varchar(255)
+  no_telp varchar(25)
+  is_admin bool [default: `false`]
+}
+
+TableGroup authorize {
+  authorize.menus
+  authorize.model_has_permissions
+  authorize.model_has_roles
+  authorize.password_resets
+  authorize.permissions
+  authorize.role
+  authorize.role_has_permissions
+  authorize.role_item
+  authorize.roles
+  authorize.tbl_aplikasi
+  authorize.tbl_group_menu
+  authorize.tbl_menu
+  authorize.tbl_non_aktif
+  authorize.tbl_user
+  authorize.tbl_user_group
+  authorize.users
+}
+
+TableGroup datainduk {
+  datainduk.d_cpns
+  datainduk.d_dokumen_pegawai
+  datainduk.d_gaji_berkala_terakhir
+  datainduk.d_identitas
+  datainduk.d_jabatan_akhir
+  datainduk.d_jabatan_fungsional
+  datainduk.d_mutasi
+  datainduk.d_pangkat_terakhir
+  datainduk.d_pns
+  datainduk.d_potongan_tunjangan
+  datainduk.d_tugas_tambahan
+  datainduk.r_anak
+  datainduk.r_ayah
+  datainduk.r_bahasa
+  datainduk.r_cuti
+  datainduk.r_diklat
+  datainduk.r_diklat_fungsional
+  datainduk.r_diklat_lain
+  datainduk.r_diklat_struktural
+  datainduk.r_diklat_teknik
+  datainduk.r_dppp
+  datainduk.r_gaji_berkala
+  datainduk.r_hukuman
+  datainduk.r_ibu
+  datainduk.r_istri
+  datainduk.r_jabatan
+  datainduk.r_keluarga
+  datainduk.r_kursus
+  datainduk.r_non_gaji_berkala
+  datainduk.r_organisasi
+  datainduk.r_pangkat
+  datainduk.r_pangkat_update
+  datainduk.r_pendidikan_umum
+  datainduk.r_pengajuan_cuti
+  datainduk.r_sertifikat
+  datainduk.r_tanda_jasa
+  datainduk.r_training
+  datainduk.r_tugas_luar
+  datainduk.skumptk
+  datainduk.t_keahlian
+  datainduk.tbl_non_aktif
+}
+
+TableGroup jabatanpangkat {
+  jabatanpangkat.abk_fungsional
+  jabatanpangkat.abk_umum
+  jabatanpangkat.kualifikasi_struktural
+  jabatanpangkat.uji_kompetensi
+}
+
+TableGroup layanan {
+  layanan.alasan_mutasi_masuk
+  layanan.attendance
+  layanan.attendance_shift
+  layanan.detail_ganti_sk_kp
+  layanan.detail_ganti_sk_pengangkatan
+  layanan.detail_mutasi_keluar
+  layanan.detail_mutasi_masuk
+  layanan.leave
+  layanan.pegawai_mutasi_keluar
+  layanan.pegawai_mutasi_masuk
+  layanan.pelayanan
+  layanan.pelayanan_detail
+  layanan.pelayanan_detail_upload
+  layanan.pelayanan_r_keluarga
+  layanan.ref_jenis_pelayanan
+  layanan.ref_persyaratan_pelayanan
+  layanan.setting_layanan
+  layanan.tembusan_pelayanan
+  layanan.tracking
+}
+
+TableGroup letters {
+  letters.agenda
+  letters.agenda_detail
+  letters.almari_surat
+  letters.bendahara_ppk
+  letters.ci_sessions
+  letters.disposisi
+  letters.groups
+  letters.jabatan
+  letters.kabupaten
+  letters.kategori_surat
+  letters.kegiatan
+  letters.leave
+  letters.login_attempts
+  letters.menu
+  letters.pangkat_golongan
+  letters.pegawai
+  letters.pengirim_surat
+  letters.provinsi
+  letters.ref_leave
+  letters.sampel
+  letters.sbm
+  letters.sbm_detail
+  letters.spt
+  letters.spt_detail
+  letters.spt_log
+  letters.status_spt
+  letters.surat_keluar
+  letters.surat_masuk
+  letters.tujuan_surat
+  letters.users
+  letters.users_groups
+  letters.web_management
+  letters.web_style
+}
+
+TableGroup master {
+  master.mst_agama
+  master.mst_eselon
+  master.mst_gelar
+  master.mst_golongan_darah
+  master.mst_golongan_ruang
+  master.mst_instansi
+  master.mst_jenis_jabatan
+  master.mst_jenis_pegawai
+  master.mst_kabupaten
+  master.mst_kecamatan
+  master.mst_kelurahan
+  master.mst_provinsi
+  master.mst_status_pegawai
+  master.mst_tingkat_pendidikan
+  master.mst_unit_kerja_old
+  master.mst_jabatan
+  master.mst_jabatan_umum
+  master.mst_kelompok_jabatan
+  master.mst_jabatan_fungsional
+  master.mst_pejabat_penetap
+  master.mst_pekerjaan
+  master.mst_leave
+  master.mst_jenis_dokumen
+  master.general
+  master.mst_berita
+  master.mst_detail_cuti_besar
+  master.mst_detail_cuti_negara
+  master.mst_detail_cuti_penting
+  master.mst_detail_cuti_sakit
+  master.mst_diklat_lainnya
+  master.mst_diklat_struktural
+  master.mst_divisi
+  master.mst_dokumen
+  master.mst_gaji_pokok
+  master.mst_home_banner
+  master.mst_jurusan_pendidikan
+  master.mst_instansi_induk
+  master.mst_unit_kerja
+  master.mst_jabatan_korpri
+  master.mst_jabatan_negara
+  master.mst_jabatan_unitkerja
+  master.mst_jenis_bintang_jasa
+  master.mst_jenis_cuti
+  master.mst_jenis_guru
+  master.mst_jenis_hukuman
+  master.mst_jenis_kantor
+  master.mst_jenis_naik_pangkat
+  master.mst_jenis_organisasi
+  master.mst_kantor_bayar
+  master.mst_kedudukan_pegawai
+  master.mst_kelompok_jabatan3
+  master.mst_kelompok_usia
+  master.mst_komponen_gaji
+  master.mst_masa_kerja
+  master.mst_office
+  master.mst_office_time
+  master.mst_pendidikan_fungsional
+  master.mst_pendidikan_teknik
+  master.mst_peraturan
+  master.mst_persetujuan_cuti
+  master.mst_status_perkawinan
+  master.mst_stlud
+  master.mst_sub_aturan
+  master.mst_subjenis_cuti
+  master.mst_suku
+  master.mst_tingkat_hukuman
+  master.mst_unit_organisasi
+  master.mst_wilayah
+}
+
+TableGroup pojok_aparatur {
+  pojok_aparatur.announcements
+  pojok_aparatur.auto_numbers
+  pojok_aparatur.consultation_details
+  pojok_aparatur.consultations
+  pojok_aparatur.events
+  pojok_aparatur.failed_jobs
+  pojok_aparatur.galleries
+  pojok_aparatur.gallery_images
+  pojok_aparatur.home_images
+  pojok_aparatur.link
+  pojok_aparatur.menus
+  pojok_aparatur.migrations
+  pojok_aparatur.model_has_permissions
+  pojok_aparatur.model_has_roles
+  pojok_aparatur.news
+  pojok_aparatur.news_categories
+  pojok_aparatur.page_categories
+  pojok_aparatur.pages
+  pojok_aparatur.password_resets
+  pojok_aparatur.permissions
+  pojok_aparatur.personal_access_tokens
+  pojok_aparatur.products
+  pojok_aparatur.program
+  pojok_aparatur.publications
+  pojok_aparatur.role_has_permissions
+  pojok_aparatur.roles
+  pojok_aparatur.sessions
+  pojok_aparatur.users
+}
+
+TableGroup portal {
+  portal.failed_jobs
+  portal.model_has_permissions
+  portal.model_has_roles
+  portal.password_resets
+  portal.permissions
+  portal.role_has_permissions
+  portal.roles
+  portal.sys_menu
+  portal.telescope_entries
+  portal.telescope_entries_tags
+  portal.telescope_monitoring
+  portal.users
+}
+
+TableGroup public {
+  public.failed_jobs
+  public.migrations
+  public.oauth_access_tokens
+  public.oauth_auth_codes
+  public.oauth_clients
+  public.oauth_personal_access_clients
+  public.oauth_refresh_tokens
+  public.telescope_entries
+  public.telescope_entries_tags
+  public.telescope_monitoring
+}
+
+TableGroup sitibel {
+  sitibel.action_history_izin_seleksi_ibel
+  sitibel.action_history_izin_seleksi_tubel
+  sitibel.action_history_pemberhentian_jabatan
+  sitibel.action_history_pengangkatan_jabatan
+  sitibel.action_history_permohonan_ibel
+  sitibel.action_history_permohonan_skb
+  sitibel.action_history_permohonan_tubel
+  sitibel.action_history_perpanjangan_tubel
+  sitibel.action_history_pindah_jurusan_ibel
+  sitibel.aduan
+  sitibel.aduan_balasan
+  sitibel.izin_seleksi_ibel
+  sitibel.izin_seleksi_tubel
+  sitibel.permohonan_ibel
+  sitibel.permohonan_skb
+  sitibel.permohonan_tubel
+  sitibel.dokumen_izin_seleksi_ibel
+  sitibel.dokumen_izin_seleksi_tubel
+  sitibel.dokumen_pemberhentian_jabatan
+  sitibel.dokumen_pengangkatan_jabatan
+  sitibel.dokumen_permohonan_ibel
+  sitibel.dokumen_permohonan_skb
+  sitibel.dokumen_permohonan_tubel
+  sitibel.dokumen_perpanjangan_tubel
+  sitibel.dokumen_pindah_jurusan_ibel
+  sitibel.kualifikasi_pendidikan
+  sitibel.ref_jenjang_pendidikan
+  sitibel.ref_jurusan_pendidikan
+  sitibel.ref_sumber_pembiayaan
+  sitibel.migrations
+  sitibel.model_has_permissions
+  sitibel.model_has_roles
+  sitibel.nomor_max
+  sitibel.notif_wa
+  sitibel.notifications
+  sitibel.pemberhentian_jabatan
+  sitibel.penandatangan
+  sitibel.pengangkatan_jabatan
+  sitibel.permissions
+  sitibel.perpanjangan_tubel
+  sitibel.pindah_jurusan_ibel
+  sitibel.ref_dokumen_persyaratan
+  sitibel.ref_negara
+  sitibel.ref_penyelenggara
+  sitibel.role_has_permissions
+  sitibel.roles
+  sitibel.telescope_entries
+  sitibel.telescope_entries_tags
+  sitibel.telescope_monitoring
+  sitibel.users
+}
+
+// ---------- Foreign key yang dideklarasikan ----------
+Ref authorize_model_has_permissions_permission_id_foreign: authorize.model_has_permissions.permission_id > authorize.permissions.id [delete: cascade]
+Ref authorize_model_has_roles_role_id_foreign: authorize.model_has_roles.role_id > authorize.roles.id [delete: cascade]
+Ref authorize_role_has_permissions_permission_id_foreign: authorize.role_has_permissions.permission_id > authorize.permissions.id [delete: cascade]
+Ref authorize_role_has_permissions_role_id_foreign: authorize.role_has_permissions.role_id > authorize.roles.id [delete: cascade]
+Ref d_mutasi_fkey: datainduk.d_mutasi.id_unit_kerja > master.mst_unit_kerja_old.id_unit_kerja
+Ref datainduk_d_pns_id_jabatan_foreign: datainduk.d_pns.id_jabatan > master.mst_jabatan.id [delete: restrict, update: cascade]
+Ref datainduk_d_pns_id_penandatangan_foreign: datainduk.d_pns.id_penandatangan > master.mst_pejabat_penetap.id_pejabat_penetap [delete: set null, update: cascade]
+Ref datainduk_d_pns_id_unit_kerja_foreign: datainduk.d_pns.id_unit_kerja > master.mst_unit_kerja_old.id_unit_kerja [delete: restrict, update: cascade]
+Ref datainduk_d_pns_id_wakil_penandatangan_foreign: datainduk.d_pns.id_wakil_penandatangan > master.mst_pejabat_penetap.id_pejabat_penetap [delete: set null, update: cascade]
+Ref fk_d_cpns_identitas: datainduk.d_cpns.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_dokumen_pegawai_identitas: datainduk.d_dokumen_pegawai.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_gaji_berkala_terakhir_identitas: datainduk.d_gaji_berkala_terakhir.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_jabatan_akhir_identitas: datainduk.d_jabatan_akhir.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_jabatan_fungsional_identitas: datainduk.d_jabatan_fungsional.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_mutasi_identitas: datainduk.d_mutasi.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_pangkat_terakhir_identitas: datainduk.d_pangkat_terakhir.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_pns_identitas: datainduk.d_pns.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_d_potongan_tunjangan_identitas: datainduk.d_potongan_tunjangan.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_anak_identitas: datainduk.r_anak.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_ayah_identitas: datainduk.r_ayah.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_bahasa_identitas: datainduk.r_bahasa.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_cuti_identitas: datainduk.r_cuti.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_diklat_fungsional_identitas: datainduk.r_diklat_fungsional.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_diklat_identitas: datainduk.r_diklat.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_diklat_lain_identitas: datainduk.r_diklat_lain.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_diklat_struktural_identitas: datainduk.r_diklat_struktural.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_diklat_teknik_identitas: datainduk.r_diklat_teknik.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_dppp_identitas: datainduk.r_dppp.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_gaji_berkala_identitas: datainduk.r_gaji_berkala.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_hukuman_identitas: datainduk.r_hukuman.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_ibu_identitas: datainduk.r_ibu.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_istri_identitas: datainduk.r_istri.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_jabatan_identitas: datainduk.r_jabatan.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_keluarga_identitas: datainduk.r_keluarga.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_kursus_identitas: datainduk.r_kursus.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_non_gaji_berkala_identitas: datainduk.r_non_gaji_berkala.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_organisasi_identitas: datainduk.r_organisasi.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_pangkat_identitas: datainduk.r_pangkat.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_pangkat_update_identitas: datainduk.r_pangkat_update.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_pendidikan_umum_identitas: datainduk.r_pendidikan_umum.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_sertifikat_identitas: datainduk.r_sertifikat.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_tanda_jasa_identitas: datainduk.r_tanda_jasa.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_training_identitas: datainduk.r_training.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_r_tugas_luar_identitas: datainduk.r_tugas_luar.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_t_keahlian_identitas: datainduk.t_keahlian.nip > datainduk.d_identitas.nip [update: cascade]
+Ref fk_tbl_non_aktif_identitas: datainduk.tbl_non_aktif.nip > datainduk.d_identitas.nip [update: cascade]
+Ref r_pengajuan_cuti_fk: datainduk.r_pengajuan_cuti.id_sub_jenis_cuti4 > master.mst_subjenis_cuti.id [update: cascade]
+Ref r_pengajuan_cuti_fk_1: datainduk.r_pengajuan_cuti.id_cuti_sakit > master.mst_detail_cuti_sakit.id [update: cascade]
+Ref r_pengajuan_cuti_fk_2: datainduk.r_pengajuan_cuti.id_cuti_besar > master.mst_detail_cuti_besar.id [update: cascade]
+Ref r_pengajuan_cuti_fk_3: datainduk.r_pengajuan_cuti.id_cuti_penting > master.mst_detail_cuti_penting.id [update: cascade]
+Ref r_pengajuan_cuti_fkey: datainduk.r_pengajuan_cuti.nip > datainduk.d_identitas.nip [update: cascade]
+Ref r_tugas_mst_pejabat_fkey: datainduk.r_tugas_luar.id_pejabat_penetap > master.mst_pejabat_penetap.id_pejabat_penetap [delete: cascade, update: cascade]
+Ref mst_instansi_juk_fkey: master.mst_jabatan_unitkerja.id_instansi_kerja > master.mst_instansi.id_instansi [delete: cascade, update: cascade]
+Ref mst_jabatan_fk: master.mst_jabatan.id_jabatan > master.mst_kelompok_jabatan.id_kelompok_jabatan
+Ref mst_jenis_cuti_fkey: master.mst_subjenis_cuti.id_jenis_cuti > master.mst_jenis_cuti.id_jenis_cuti
+Ref mst_me_juk_fkey: master.mst_jabatan_unitkerja.id_eselon > master.mst_eselon.id_eselon [delete: cascade, update: cascade]
+Ref mst_mjj_juk_fkey: master.mst_jabatan_unitkerja.jenis_jabatan > master.mst_jenis_jabatan.id_jenis_jabatan [delete: cascade, update: cascade]
+Ref mst_muk_juk_fkey: master.mst_jabatan_unitkerja.id_unit_kerja > master.mst_unit_kerja_old.id_unit_kerja [delete: cascade, update: cascade]
+Ref mst_unit_kerja_fk: master.mst_unit_kerja.id_instansi > master.mst_instansi.id_instansi [delete: cascade, update: cascade]
+Ref mst_unit_kerja_old_fk: master.mst_unit_kerja_old.id_instansi > master.mst_instansi.id_instansi [delete: cascade, update: cascade]
+Ref muk_meselon_fk: master.mst_unit_kerja.id_eselon > master.mst_eselon.id_eselon [delete: cascade, update: cascade]
+Ref muk_meselon_fk: master.mst_unit_kerja_old.id_eselon > master.mst_eselon.id_eselon [delete: cascade, update: cascade]
+Ref Events_fk: pojok_aparatur.events.created_by > pojok_aparatur.users.id
+Ref Events_fk_1: pojok_aparatur.events.updated_by > pojok_aparatur.users.id
+Ref Events_fk_2: pojok_aparatur.events.deleted_by > pojok_aparatur.users.id
+Ref consultations_detail_fk: pojok_aparatur.consultation_details.created_by > pojok_aparatur.users.id
+Ref consultations_detail_fk_1: pojok_aparatur.consultation_details.updated_by > pojok_aparatur.users.id
+Ref consultations_detail_fk_2: pojok_aparatur.consultation_details.deleted_by > pojok_aparatur.users.id
+Ref consultations_detail_fk_3: pojok_aparatur.consultation_details.consultation_id > pojok_aparatur.consultations.id
+Ref consultations_fk: pojok_aparatur.consultations.created_by > pojok_aparatur.users.id
+Ref consultations_fk_1: pojok_aparatur.consultations.updated_by > pojok_aparatur.users.id
+Ref consultations_fk_2: pojok_aparatur.consultations.deleted_by > pojok_aparatur.users.id
+Ref galleries_fk: pojok_aparatur.galleries.created_by > pojok_aparatur.users.id
+Ref galleries_fk_1: pojok_aparatur.galleries.updated_by > pojok_aparatur.users.id
+Ref galleries_fk_2: pojok_aparatur.galleries.deleted_by > pojok_aparatur.users.id
+Ref gallery_images_fk: pojok_aparatur.gallery_images.created_by > pojok_aparatur.users.id
+Ref gallery_images_fk_1: pojok_aparatur.gallery_images.updated_by > pojok_aparatur.users.id
+Ref gallery_images_fk_2: pojok_aparatur.gallery_images.deleted_by > pojok_aparatur.users.id
+Ref gallery_images_fk_3: pojok_aparatur.gallery_images.galleries_id > pojok_aparatur.galleries.id
+Ref home_images_fk: pojok_aparatur.home_images.created_by > pojok_aparatur.users.id
+Ref home_images_fk_1: pojok_aparatur.home_images.updated_by > pojok_aparatur.users.id
+Ref menus_fk: pojok_aparatur.menus.created_by > pojok_aparatur.users.id
+Ref menus_fk_1: pojok_aparatur.menus.updated_by > pojok_aparatur.users.id
+Ref menus_fk_2: pojok_aparatur.menus.deleted_by > pojok_aparatur.users.id
+Ref model_has_permissions_permission_id_foreign: pojok_aparatur.model_has_permissions.permission_id > pojok_aparatur.permissions.id [delete: cascade]
+Ref model_has_roles_role_id_foreign: pojok_aparatur.model_has_roles.role_id > pojok_aparatur.roles.id [delete: cascade]
+Ref news_categories_fk: pojok_aparatur.news_categories.created_by > pojok_aparatur.users.id
+Ref news_categories_fk_1: pojok_aparatur.news_categories.updated_by > pojok_aparatur.users.id
+Ref news_categories_fk_2: pojok_aparatur.news_categories.deleted_by > pojok_aparatur.users.id
+Ref news_fk: pojok_aparatur.news.created_by > pojok_aparatur.users.id
+Ref news_fk_1: pojok_aparatur.news.updated_by > pojok_aparatur.users.id
+Ref news_fk_2: pojok_aparatur.news.deleted_by > pojok_aparatur.users.id
+Ref news_fk_3: pojok_aparatur.news.news_categories_id > pojok_aparatur.news_categories.id
+Ref page_categories_fk: pojok_aparatur.page_categories.created_by > pojok_aparatur.users.id
+Ref page_categories_fk_1: pojok_aparatur.page_categories.updated_by > pojok_aparatur.users.id
+Ref page_categories_fk_2: pojok_aparatur.page_categories.deleted_by > pojok_aparatur.users.id
+Ref pages_fk: pojok_aparatur.pages.created_by > pojok_aparatur.users.id
+Ref pages_fk_1: pojok_aparatur.pages.updated_by > pojok_aparatur.users.id
+Ref pages_fk_2: pojok_aparatur.pages.deleted_by > pojok_aparatur.users.id
+Ref pages_fk_3: pojok_aparatur.pages.page_categories_id > pojok_aparatur.page_categories.id
+Ref products_fk: pojok_aparatur.products.created_by > pojok_aparatur.users.id
+Ref products_fk_1: pojok_aparatur.products.updated_by > pojok_aparatur.users.id
+Ref products_fk_2: pojok_aparatur.products.deleted_by > pojok_aparatur.users.id
+Ref program_fk: pojok_aparatur.program.created_by > pojok_aparatur.users.id
+Ref program_fk_1: pojok_aparatur.program.updated_by > pojok_aparatur.users.id
+Ref program_fk_2: pojok_aparatur.program.deleted_by > pojok_aparatur.users.id
+Ref publications_fk: pojok_aparatur.publications.created_by > pojok_aparatur.users.id
+Ref publications_fk_1: pojok_aparatur.publications.updated_by > pojok_aparatur.users.id
+Ref publications_fk_2: pojok_aparatur.publications.deleted_by > pojok_aparatur.users.id
+Ref role_has_permissions_permission_id_foreign: pojok_aparatur.role_has_permissions.permission_id > pojok_aparatur.permissions.id [delete: cascade]
+Ref role_has_permissions_role_id_foreign: pojok_aparatur.role_has_permissions.role_id > pojok_aparatur.roles.id [delete: cascade]
+Ref frontend_model_has_permissions_permission_id_foreign: portal.model_has_permissions.permission_id > portal.permissions.id [delete: cascade]
+Ref frontend_model_has_roles_role_id_foreign: portal.model_has_roles.role_id > portal.roles.id [delete: cascade]
+Ref frontend_role_has_permissions_permission_id_foreign: portal.role_has_permissions.permission_id > portal.permissions.id [delete: cascade]
+Ref frontend_role_has_permissions_role_id_foreign: portal.role_has_permissions.role_id > portal.roles.id [delete: cascade]
+Ref frontend_telescope_entries_tags_entry_uuid_foreign: portal.telescope_entries_tags.entry_uuid > public.telescope_entries.uuid [delete: cascade]
+Ref telescope_entries_tags_entry_uuid_foreign: public.telescope_entries_tags.entry_uuid > public.telescope_entries.uuid [delete: cascade]
+Ref action_history_izin_seleksi_ibel_id_izin_seleksi_ibel_foreign: sitibel.action_history_izin_seleksi_ibel.id_izin_seleksi_ibel > sitibel.izin_seleksi_ibel.id [delete: cascade, update: cascade]
+Ref action_history_izin_seleksi_ibel_nip_foreign: sitibel.action_history_izin_seleksi_ibel.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_izin_seleksi_tubel_id_izin_seleksi_tubel_foreign: sitibel.action_history_izin_seleksi_tubel.id_izin_seleksi_tubel > sitibel.izin_seleksi_tubel.id [delete: cascade, update: cascade]
+Ref action_history_izin_seleksi_tubel_nip_foreign: sitibel.action_history_izin_seleksi_tubel.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_pemberhentian_jabatan_nip_foreign: sitibel.action_history_pemberhentian_jabatan.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_pengangkatan_jabatan_nip_foreign: sitibel.action_history_pengangkatan_jabatan.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_permohonan_ibel_id_permohonan_ibel_foreign: sitibel.action_history_permohonan_ibel.id_permohonan_ibel > sitibel.permohonan_ibel.id [delete: cascade, update: cascade]
+Ref action_history_permohonan_ibel_nip_foreign: sitibel.action_history_permohonan_ibel.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_permohonan_skb_id_permohonan_skb_foreign: sitibel.action_history_permohonan_skb.id_permohonan_skb > sitibel.permohonan_skb.id [delete: cascade, update: cascade]
+Ref action_history_permohonan_skb_nip_foreign: sitibel.action_history_permohonan_skb.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_permohonan_tubel_id_permohonan_tubel_foreign: sitibel.action_history_permohonan_tubel.id_permohonan_tubel > sitibel.permohonan_tubel.id [delete: cascade, update: cascade]
+Ref action_history_permohonan_tubel_nip_foreign: sitibel.action_history_permohonan_tubel.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_perpanjangan_tubel_id_perpanjangan_tubel_foreign: sitibel.action_history_perpanjangan_tubel.id_perpanjangan_tubel > sitibel.perpanjangan_tubel.id [delete: cascade, update: cascade]
+Ref action_history_perpanjangan_tubel_nip_foreign: sitibel.action_history_perpanjangan_tubel.nip > datainduk.d_identitas.nip [update: cascade]
+Ref action_history_pindah_jurusan_ibel_nip_foreign: sitibel.action_history_pindah_jurusan_ibel.nip > datainduk.d_identitas.nip [update: cascade]
+Ref aduan_balasan_aduan_id_aduan_id_fk: sitibel.aduan_balasan.id_aduan > sitibel.aduan.id [delete: cascade, update: cascade]
+Ref aduan_created_by_users_id_fk: sitibel.aduan.created_by > sitibel.users.id [delete: set null, update: cascade]
+Ref aduan_created_by_users_id_fk: sitibel.aduan_balasan.created_by > sitibel.users.id [delete: set null, update: cascade]
+Ref aduan_updated_by_users_id_fk: sitibel.aduan.updated_by > sitibel.users.id [delete: set null, update: cascade]
+Ref aduan_updated_by_users_id_fk: sitibel.aduan_balasan.updated_by > sitibel.users.id [delete: set null, update: cascade]
+Ref dokumen_izin_seleksi_ibel_id_dokumen_persyaratan_foreign: sitibel.dokumen_izin_seleksi_ibel.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_izin_seleksi_ibel_id_izin_seleksi_ibel_foreign: sitibel.dokumen_izin_seleksi_ibel.id_izin_seleksi_ibel > sitibel.izin_seleksi_ibel.id [update: cascade]
+Ref dokumen_izin_seleksi_tubel_id_dokumen_persyaratan_foreign: sitibel.dokumen_izin_seleksi_tubel.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_izin_seleksi_tubel_id_izin_seleksi_tubel_foreign: sitibel.dokumen_izin_seleksi_tubel.id_izin_seleksi_tubel > sitibel.izin_seleksi_tubel.id [update: cascade]
+Ref dokumen_pemberhentian_jabatan_id_dokumen_persyaratan_foreign: sitibel.dokumen_pemberhentian_jabatan.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_pemberhentian_jabatan_id_pemberhentian_jabatan_foreign: sitibel.dokumen_pemberhentian_jabatan.id_pemberhentian_jabatan > sitibel.pemberhentian_jabatan.id [update: cascade]
+Ref dokumen_pengangkatan_jabatan_id_dokumen_persyaratan_foreign: sitibel.dokumen_pengangkatan_jabatan.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_pengangkatan_jabatan_id_pengangkatan_jabatan_foreign: sitibel.dokumen_pengangkatan_jabatan.id_pengangkatan_jabatan > sitibel.pengangkatan_jabatan.id [update: cascade]
+Ref dokumen_permohonan_ibel_id_dokumen_persyaratan_foreign: sitibel.dokumen_permohonan_ibel.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_permohonan_ibel_id_permohonan_ibel_foreign: sitibel.dokumen_permohonan_ibel.id_permohonan_ibel > sitibel.permohonan_ibel.id [update: cascade]
+Ref dokumen_permohonan_skb_id_dokumen_persyaratan_foreign: sitibel.dokumen_permohonan_skb.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_permohonan_skb_id_permohonan_skb_foreign: sitibel.dokumen_permohonan_skb.id_permohonan_skb > sitibel.permohonan_skb.id [update: cascade]
+Ref dokumen_permohonan_tubel_id_dokumen_persyaratan_foreign: sitibel.dokumen_permohonan_tubel.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_permohonan_tubel_id_permohonan_tubel_foreign: sitibel.dokumen_permohonan_tubel.id_permohonan_tubel > sitibel.permohonan_tubel.id [update: cascade]
+Ref dokumen_perpanjangan_tubel_id_dokumen_persyaratan_foreign: sitibel.dokumen_perpanjangan_tubel.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_perpanjangan_tubel_id_perpanjangan_tubel_foreign: sitibel.dokumen_perpanjangan_tubel.id_perpanjangan_tubel > sitibel.perpanjangan_tubel.id [update: cascade]
+Ref dokumen_pindah_jurusan_ibel_id_dokumen_persyaratan_foreign: sitibel.dokumen_pindah_jurusan_ibel.id_dokumen_persyaratan > sitibel.ref_dokumen_persyaratan.id [update: cascade]
+Ref dokumen_pindah_jurusan_ibel_id_pindah_jurusan_ibel_foreign: sitibel.dokumen_pindah_jurusan_ibel.id_pindah_jurusan_ibel > sitibel.pindah_jurusan_ibel.id [update: cascade]
+Ref history_pemberhentian_jabatan_id_pemberhentian_jabatan_foreign: sitibel.action_history_pemberhentian_jabatan.id_pemberhentian_jabatan > sitibel.pemberhentian_jabatan.id [delete: cascade, update: cascade]
+Ref history_pengangkatan_jabatan_id_pengangkatan_jabatan_foreign: sitibel.action_history_pengangkatan_jabatan.id_pengangkatan_jabatan > sitibel.pengangkatan_jabatan.id [delete: cascade, update: cascade]
+Ref history_pindah_jurusan_ibel_id_pindah_jurusan_ibel_foreign: sitibel.action_history_pindah_jurusan_ibel.id_pindah_jurusan_ibel > sitibel.pindah_jurusan_ibel.id [delete: cascade, update: cascade]
+Ref izin_seleksi_ibel_id_jenjang_pendidikan_foreign: sitibel.izin_seleksi_ibel.id_jenjang_pendidikan > sitibel.ref_jenjang_pendidikan.id [update: cascade]
+Ref izin_seleksi_ibel_id_negara_perguruan_tinggi_foreign: sitibel.izin_seleksi_ibel.id_negara_perguruan_tinggi > sitibel.ref_negara.id [update: cascade]
+Ref izin_seleksi_ibel_ref_penyelenggara_id_fk: sitibel.izin_seleksi_ibel.id_perguruan_tinggi > sitibel.ref_penyelenggara.id [delete: restrict, update: cascade]
+Ref izin_seleksi_tubel_id_jenjang_pendidikan_foreign: sitibel.izin_seleksi_tubel.id_jenjang_pendidikan > sitibel.ref_jenjang_pendidikan.id [update: cascade]
+Ref izin_seleksi_tubel_id_negara_perguruan_tinggi_foreign: sitibel.izin_seleksi_tubel.id_negara_perguruan_tinggi > sitibel.ref_negara.id [update: cascade]
+Ref izin_seleksi_tubel_ref_penyelenggara_id_fk: sitibel.izin_seleksi_tubel.id_perguruan_tinggi > sitibel.ref_penyelenggara.id [delete: restrict, update: cascade]
+Ref izin_seleksi_tubel_ref_sumber_pembiayaan_id_fk: sitibel.izin_seleksi_tubel.id_sumber_pembiayaan > sitibel.ref_sumber_pembiayaan.id [delete: restrict, update: cascade]
+Ref model_has_permissions_permission_id_foreign: sitibel.model_has_permissions.permission_id > sitibel.permissions.id [delete: cascade]
+Ref model_has_roles_role_id_foreign: sitibel.model_has_roles.role_id > sitibel.roles.id [delete: cascade]
+Ref pemberhentian_jabatan_id_permohonan_tubel_foreign: sitibel.pemberhentian_jabatan.id_permohonan_tubel > sitibel.permohonan_tubel.id [update: cascade]
+Ref pemberhentian_jabatan_id_permohonan_tubel_foreign: sitibel.pengangkatan_jabatan.id_permohonan_tubel > sitibel.permohonan_tubel.id [update: cascade]
+Ref permohonan_ibel_id_permohonan_ibel_foreign: sitibel.permohonan_ibel.id_izin_seleksi_ibel > sitibel.izin_seleksi_ibel.id [update: cascade]
+Ref permohonan_skb_id_jenjang_pendidikan_foreign: sitibel.permohonan_skb.id_jenjang_pendidikan > sitibel.ref_jenjang_pendidikan.id [update: cascade]
+Ref permohonan_skb_id_negara_perguruan_tinggi_foreign: sitibel.permohonan_skb.id_negara_perguruan_tinggi > sitibel.ref_negara.id [update: cascade]
+Ref permohonan_skb_ref_penyelenggara_id_fk: sitibel.permohonan_skb.id_perguruan_tinggi > sitibel.ref_penyelenggara.id [delete: restrict, update: cascade]
+Ref permohonan_tubel_id_izin_seleksi_tubel_foreign: sitibel.permohonan_tubel.id_izin_seleksi_tubel > sitibel.izin_seleksi_tubel.id [update: cascade]
+Ref perpanjangan_tubel_id_permohonan__tubel_foreign: sitibel.perpanjangan_tubel.id_permohonan_tubel > sitibel.permohonan_tubel.id [update: cascade]
+Ref pindah_jurusan_ibel_id_jenjang_pendidikan_foreign: sitibel.pindah_jurusan_ibel.id_jenjang_pendidikan_baru > sitibel.ref_jenjang_pendidikan.id [update: cascade]
+Ref pindah_jurusan_ibel_id_negara_perguruan_tinggi_foreign: sitibel.pindah_jurusan_ibel.id_negara_perguruan_tinggi_baru > sitibel.ref_negara.id [update: cascade]
+Ref ref_jurusan_pendidikan_ref_jenjang_pendidikan_id_fk: sitibel.ref_jurusan_pendidikan.id_jenjang_pendidikan > sitibel.ref_jenjang_pendidikan.id [update: cascade]
+Ref role_has_permissions_permission_id_foreign: sitibel.role_has_permissions.permission_id > sitibel.permissions.id [delete: cascade]
+Ref role_has_permissions_role_id_foreign: sitibel.role_has_permissions.role_id > sitibel.roles.id [delete: cascade]
+Ref telescope_entries_tags_entry_uuid_foreign: sitibel.telescope_entries_tags.entry_uuid > sitibel.telescope_entries.uuid [delete: cascade]
+
+// ---------- Relasi TEBAKAN (tidak ada constraint; verifikasi sebelum dipakai) ----------
+Ref: authorize.tbl_group_menu.id_menu > authorize.menus.id [color: #B26B00]
+Ref: authorize.tbl_non_aktif.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: authorize.tbl_non_aktif.id_provinsi > master.mst_provinsi.id [color: #B26B00]
+Ref: authorize.users.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: datainduk.d_cpns.id_golongan_ruang > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: datainduk.d_identitas.id_suku > master.mst_suku.id [color: #B26B00]
+Ref: datainduk.d_identitas.id_provinsi > master.mst_provinsi.id [color: #B26B00]
+Ref: datainduk.d_jabatan_akhir.id_jabatan > master.mst_jabatan.id [color: #B26B00]
+Ref: datainduk.d_jabatan_akhir.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: datainduk.d_jabatan_fungsional.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: datainduk.d_pangkat_terakhir.id_golongan_ruang > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: datainduk.d_pns.id_golongan_ruang > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: datainduk.d_potongan_tunjangan.komponen_gaji_id > master.mst_komponen_gaji.id [color: #B26B00]
+Ref: datainduk.d_tugas_tambahan.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: datainduk.d_tugas_tambahan.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: datainduk.r_diklat_fungsional.id_diklat > datainduk.r_diklat.id [color: #B26B00]
+Ref: datainduk.r_diklat_lain.id_diklat > datainduk.r_diklat.id [color: #B26B00]
+Ref: datainduk.r_diklat_struktural.id_diklat > datainduk.r_diklat.id [color: #B26B00]
+Ref: datainduk.r_diklat_teknik.id_diklat > datainduk.r_diklat.id [color: #B26B00]
+Ref: datainduk.r_jabatan.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: datainduk.r_pangkat.id_golongan_ruang > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: datainduk.r_pangkat_update.id_golongan_ruang > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: datainduk.r_pendidikan_umum.id_jurusan_pendidikan > master.mst_jurusan_pendidikan.id [color: #B26B00]
+Ref: datainduk.skumptk.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: datainduk.tbl_non_aktif.id_provinsi > master.mst_provinsi.id [color: #B26B00]
+Ref: jabatanpangkat.abk_fungsional.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: jabatanpangkat.abk_umum.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: jabatanpangkat.abk_umum.id_jabatan_umum > master.mst_jabatan_umum.id [color: #B26B00]
+Ref: jabatanpangkat.kualifikasi_struktural.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: jabatanpangkat.uji_kompetensi.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: master.mst_kabupaten.id_provinsi > master.mst_provinsi.id [color: #B26B00]
+Ref: master.mst_unit_kerja_old.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: master.mst_unit_kerja_old.id_jenis_kantor > master.mst_jenis_kantor.id [color: #B26B00]
+Ref: master.mst_jabatan.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: master.mst_jabatan.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: master.mst_jabatan.id_jabatan_umum > master.mst_jabatan_umum.id [color: #B26B00]
+Ref: master.mst_pejabat_penetap.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.alasan_mutasi_masuk.pelayanan_detail_id > layanan.pelayanan_detail.id [color: #B26B00]
+Ref: layanan.attendance.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.attendance_shift.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.attendance_shift.office_time_id > master.mst_office_time.id [color: #B26B00]
+Ref: layanan.detail_ganti_sk_kp.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: layanan.detail_ganti_sk_pengangkatan.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: layanan.detail_mutasi_keluar.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: layanan.detail_mutasi_masuk.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: layanan.leave.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.pegawai_mutasi_keluar.pelayanan_detail_id > layanan.pelayanan_detail.id [color: #B26B00]
+Ref: layanan.pegawai_mutasi_masuk.pelayanan_detail_id > layanan.pelayanan_detail.id [color: #B26B00]
+Ref: layanan.pegawai_mutasi_masuk.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.pegawai_mutasi_masuk.golongan_ruang_id > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: layanan.pegawai_mutasi_masuk.id_jabatan > master.mst_jabatan.id [color: #B26B00]
+Ref: layanan.pegawai_mutasi_masuk.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: layanan.pelayanan.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: layanan.pelayanan_detail.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: layanan.pelayanan_detail.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.pelayanan_detail_upload.pelayanan_detail_id > layanan.pelayanan_detail.id [color: #B26B00]
+Ref: layanan.pelayanan_r_keluarga.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: layanan.pelayanan_r_keluarga.pelayanan_detail_id > layanan.pelayanan_detail.id [color: #B26B00]
+Ref: layanan.tembusan_pelayanan.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: layanan.tracking.pelayanan_id > layanan.pelayanan.id [color: #B26B00]
+Ref: letters.leave.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: letters.users_groups.user_id > letters.users.id [color: #B26B00]
+Ref: master.mst_gaji_pokok.id_golongan_ruang > master.mst_golongan_ruang.id [color: #B26B00]
+Ref: master.mst_unit_kerja.id_jenis_kantor > master.mst_jenis_kantor.id [color: #B26B00]
+Ref: master.mst_jabatan_unitkerja.id_jabatan > master.mst_jabatan.id [color: #B26B00]
+Ref: master.mst_jabatan_unitkerja.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: master.mst_office.office_time_id > master.mst_office_time.id [color: #B26B00]
+Ref: master.mst_sub_aturan.id_peraturan > master.mst_peraturan.id [color: #B26B00]
+Ref: pojok_aparatur.sessions.user_id > pojok_aparatur.users.id [color: #B26B00]
+Ref: portal.users.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: sitibel.izin_seleksi_ibel.id_jurusan_pendidikan > sitibel.ref_jurusan_pendidikan.id [color: #B26B00]
+Ref: sitibel.izin_seleksi_ibel.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: sitibel.izin_seleksi_tubel.id_jurusan_pendidikan > sitibel.ref_jurusan_pendidikan.id [color: #B26B00]
+Ref: sitibel.izin_seleksi_tubel.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: sitibel.permohonan_skb.id_jurusan_pendidikan > sitibel.ref_jurusan_pendidikan.id [color: #B26B00]
+Ref: sitibel.permohonan_skb.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: sitibel.kualifikasi_pendidikan.id_jurusan_pendidikan > sitibel.ref_jurusan_pendidikan.id [color: #B26B00]
+Ref: sitibel.kualifikasi_pendidikan.id_unit_kerja > master.mst_unit_kerja.id [color: #B26B00]
+Ref: sitibel.kualifikasi_pendidikan.id_jenjang_pendidikan > sitibel.ref_jenjang_pendidikan.id [color: #B26B00]
+Ref: sitibel.penandatangan.nip > datainduk.d_identitas.nip [color: #B26B00]
+Ref: sitibel.pindah_jurusan_ibel.id_permohonan_ibel > sitibel.permohonan_ibel.id [color: #B26B00]

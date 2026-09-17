@@ -1,0 +1,2523 @@
+// ERD bmis_development — dibangkitkan dari dump PostgreSQL 18 (24 Agustus 2026), struktur saja.
+// Buka di https://dbdiagram.io atau dbdocs. Ref berwarna oranye = relasi TEBAKAN dari nama kolom (tidak ada constraint di DB).
+
+Project bmis_development {
+  database_type: 'PostgreSQL'
+  Note: '126 tabel, 71 FK deklarasi, 130 relasi tebakan'
+}
+
+Table authorize.auth_assignment [headercolor: #3B6FB6] {
+  item_name varchar(64) [not null]
+  user_id integer [not null]
+  created_at integer
+
+  indexes {
+    (item_name, user_id) [pk]
+  }
+}
+
+Table authorize.employee [headercolor: #3B6FB6] {
+  id integer [pk, default: `nextval('authorize.employee_id_seq'::regclass)`]
+  employee_id varchar(20)
+  employee_name varchar(100)
+  birth_place varchar(100)
+  birth_date date
+  education_degree char(1)
+  education_subject varchar(100)
+  sex char(1) [note: '1 - Laki-Laki 2 - Wanita']
+  createdby integer [not null, default: `1`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `1`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  id_provinces integer
+  id_regencies integer
+  id_districts integer
+  id_villages integer
+  address text
+  hp varchar(20)
+  office_phone varchar(20)
+  extention varchar(10)
+  image_path text
+  email varchar(255)
+  regional_office_id integer
+  branch_outlet_id integer
+  posisi_id integer
+  status integer
+  supplier_id integer
+  division_id varchar(255)
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  division_office_id smallint
+}
+
+Table authorize.employee_position [headercolor: #3B6FB6] {
+  id integer [pk, default: `nextval('authorize.employee_position_id_seq'::regclass)`]
+  id_employee integer [not null]
+  id_division integer
+  id_position integer [not null]
+  id_office integer
+  start_date date [not null]
+  end_date date
+  unit char(1) [not null, note: '1 - Jaringan 2 - Layanan 3 - Bisnis 4 - Non-Bisnis']
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+}
+
+Table authorize.permissions [headercolor: #3B6FB6] {
+  id integer [pk, default: `nextval('authorize.permissions_id_seq'::regclass)`]
+  name varchar(255)
+  guard_name varchar(255)
+  createdby integer
+  createdtime "timestamp(6) without time zone"
+  updatedby integer
+  updatedtime "timestamp(6) without time zone"
+  label varchar(255)
+  module varchar(100) [default: `NULL::character varying`]
+  sub_module varchar(100) [default: `NULL::character varying`]
+  type varchar(20) [default: `'menu'::character varying`]
+  is_deleted smallint [not null, default: `0`]
+  deleted_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+  created_by integer
+  updated_by integer
+}
+
+Table authorize.ref_position [headercolor: #3B6FB6] {
+  id integer [pk, default: `nextval('authorize.ref_position_id_seq'::regclass)`]
+  position_name varchar(100) [not null]
+  position_abbreviation varchar(30)
+  id_parent integer
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  position_code varchar(10) [not null]
+  jaringan_layanan integer [note: '1-Jaringan; 2-Layanan']
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  multi_division char(1) [default: `'0'::bpchar`, note: '0 false, 1 true']
+}
+
+Table authorize.role [headercolor: #3B6FB6] {
+  id bigint [pk, default: `nextval('authorize.role_id_seq'::regclass)`]
+  role_name varchar
+  superadmin bool
+  description varchar
+  createdby integer
+  createdtime "timestamp(6) without time zone"
+  updatedby integer
+  updatedtime "time(6) without time zone"
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  level_office integer [default: `3`, note: '1 Kanwil, 2 KU/AU, 3 Pelaksana']
+  is_pengawas integer [default: `0`]
+  is_pic integer [default: `0`, note: '1 Aktif 0 Tidak Aktif']
+  is_adminunit integer [default: `0`, note: '1 Aktif 0 Tidak Aktif']
+  report_approval_stage integer [note: '1: kepala unit -> 2: kepala kanwil -> 3: direktur']
+  approval_level_mapping jsonb [default: `'{}'::jsonb`, note: 'maps office levels to allowed approval stages ->  \'{       "1": [3],       "2": [3] }\'']
+  is_pelaksana smallint [default: `0`, note: '0: Tidak aktif, 1: Aktif']
+  is_btn smallint [default: `0`]
+  is_bound_by_division smallint [default: `0`]
+}
+
+Table authorize.role_data_access [headercolor: #3B6FB6] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`, note: 'UUID primary key for unique identification']
+  role_id integer [not null, note: 'Foreign key to authorize.role table']
+  module varchar(100) [not null, note: 'Module name (e.g., official_report, work_request, maintenance)']
+  sub_module varchar(100) [note: 'Sub-module name (e.g., investigation, approval for official_report)']
+  access_type varchar(50) [not null, note: 'Type of access (view, edit, delete, approve, export, print)']
+  scope varchar(50) [not null, note: 'Data scope (own, own_office, child_offices, all_offices)']
+  is_active bool [default: `true`, note: 'Whether this permission is currently active']
+  created_time timestamp [default: `CURRENT_TIMESTAMP`, note: 'Timestamp when record was created']
+  created_by integer [note: 'User ID who created this record']
+  updated_time timestamp [note: 'Timestamp when record was last updated']
+  updated_by integer [note: 'User ID who last updated this record']
+  is_deleted char(1) [default: `'0'::bpchar`, note: 'Soft delete flag (0=active, 1=deleted)']
+  Note: 'Role-based data access control for modules and sub-modules'
+}
+
+Table authorize.role_has_permissions [headercolor: #3B6FB6] {
+  permission_id integer [not null]
+  role_id integer [not null]
+  can_view smallint [default: `0`]
+  can_edit smallint [default: `0`]
+  condition_field varchar(100) [default: `NULL::character varying`]
+  condition_op varchar(10) [default: `NULL::character varying`]
+  condition_value varchar(100) [default: `NULL::character varying`]
+  view_condition_field varchar(100) [default: `NULL::character varying`]
+  view_condition_op varchar(10) [default: `NULL::character varying`]
+  view_condition_value varchar(100) [default: `NULL::character varying`]
+  id integer [pk]
+  is_deleted smallint [not null, default: `0`]
+  deleted_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+  created_by integer
+  updated_by integer
+}
+
+Table authorize.role_item [headercolor: #3B6FB6] {
+  id integer [not null, default: `nextval('authorize.role_item_id_seq'::regclass)`]
+  role_id bigint [not null]
+  assignment_id bigint
+  value integer
+  "key" varchar
+  header integer
+  level integer
+  createdby integer
+  createdtime "timestamp(6) without time zone"
+  updatedby integer
+  updatedtime "time(6) without time zone"
+
+  indexes {
+    (id, role_id) [pk]
+  }
+}
+
+Table authorize.role_permission_conditions [headercolor: #3B6FB6] {
+  id integer [pk]
+  rhp_id integer [not null]
+  mode varchar(4) [not null, default: `'edit'::character varying`]
+  field varchar(100) [not null]
+  op varchar(10) [not null]
+  value varchar(100) [not null]
+  sort_order smallint [not null, default: `0`]
+  is_deleted smallint [not null, default: `0`]
+  deleted_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+  created_by integer
+  updated_by integer
+}
+
+Table authorize."user" [headercolor: #3B6FB6] {
+  id integer [pk, default: `nextval('authorize.user_id_seq'::regclass)`]
+  username varchar(255) [not null]
+  auth_key varchar(255) [not null]
+  password_hash varchar(255) [not null]
+  confirmation_token varchar(255)
+  status integer [not null, default: `1`]
+  superadmin smallint [default: `0`]
+  created_at integer [not null]
+  updated_at integer [not null]
+  registration_ip varchar(15)
+  bind_to_ip varchar(255)
+  email varchar(128)
+  email_confirmed smallint [not null, default: `0`]
+  flag_user integer [note: '1 => Pegawai, 2 => WP, 3 => PPAT / Notaris']
+  id_user varchar(255)
+  id_employee integer
+  role_id bigint
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  man_pengguna char(1) [default: `'0'::bpchar`, note: '1 Yes 0 No']
+  level_superadmin integer
+}
+
+Table authorize.user_visit_log [headercolor: #3B6FB6] {
+  id integer [pk, default: `nextval('authorize.user_visit_log_id_seq1'::regclass)`]
+  token varchar(255) [not null]
+  ip varchar(15) [not null]
+  language char(2) [not null]
+  user_agent varchar(255) [not null]
+  user_id integer
+  visit_time integer [not null]
+  browser varchar(30)
+  os varchar(20)
+}
+
+Table monitoring.ref_office_btn [headercolor: #C2572B] {
+  id integer [pk]
+  office_code varchar(20)
+  office_name varchar(100) [not null]
+  id_office_type integer [not null]
+  id_office_class integer
+  id_office_type_2 integer
+  parent_office_code varchar(20)
+  region_office_code varchar(20)
+  status char(1) [not null, default: `'1'::bpchar`, note: '1 - Milik 2 - Sewa 3 - HG Pakai Bangunan']
+  employee_id integer
+  contact_employee varchar(20)
+  employee_building_id integer
+  contact_employee_building varchar(20)
+  area varchar(20)
+  coordinat_longitute varchar(100)
+  photo varchar(300)
+  description text
+  createdby integer [not null, default: `1`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `1`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  is_deleted char(1) [not null, default: `0`, note: '0 - False 1 - True']
+  coordinat_latitude varchar(100)
+  add_on_divisi char(1) [default: `'0'::bpchar`, note: '1 Aktif 0 Non-Aktif']
+  jumlah_lantai integer
+  ref_building_classification_id integer
+  use_shift_system bool [default: `false`]
+  address text
+  ref_province_id uuid
+  ref_city_id uuid
+}
+
+Table monitoring.activity_log [headercolor: #C2572B] {
+  id bigint [pk]
+  user_id integer [not null]
+  username varchar(100) [not null]
+  action_type varchar(50) [not null]
+  resource varchar(100)
+  resource_id varchar(100)
+  description text [not null]
+  old_value jsonb
+  new_value jsonb
+  ip_address inet
+  user_agent text
+  request_id uuid
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table monitoring.building_maintenance [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.building_maintenance_id_seq'::regclass)`]
+  ref_office_id integer [not null]
+  pic varchar(200)
+  supervisor varchar(200)
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  ref_maintenance_categories_id varchar(255) [not null]
+  outlet_no integer
+  ref_divisi_id integer
+  leader varchar(200)
+  maintainer varchar(3000)
+  is_automate integer [not null, default: `0`]
+}
+
+Table monitoring.building_maintenance_cek [headercolor: #C2572B] {
+  id integer [pk]
+  building_maintenance_location_id "integer CONSTRAINT building_maintenance_cek_building_maintenance_location_not_null" [not null]
+  division_id integer [not null]
+  location_id integer [not null]
+  equipment_id integer
+  form_cek_id integer
+  condition_id integer
+  date date [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  building_maintenance_location_plan_id integer
+  notes text
+  image_before text
+  image_after text
+}
+
+Table monitoring.building_maintenance_import_item [headercolor: #C2572B] {
+  id bigint [pk]
+  job_id integer [not null]
+  source_row integer
+  action varchar(20) [not null]
+  bm_id integer
+  bml_id integer
+  plan_id integer
+  created_time "timestamp(0) without time zone" [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table monitoring.building_maintenance_import_job [headercolor: #C2572B] {
+  id integer [pk]
+  file_name varchar(255) [not null]
+  file_path varchar(500) [not null]
+  file_type varchar(10) [not null]
+  status varchar(20) [not null, default: `'draft'::character varying`]
+  progress_percent smallint [not null, default: `0`]
+  total_rows integer [not null, default: `0`]
+  success_rows integer [not null, default: `0`]
+  failed_rows integer [not null, default: `0`]
+  bm_created integer [not null, default: `0`]
+  bml_created integer [not null, default: `0`]
+  plan_created integer [not null, default: `0`]
+  plan_updated integer [not null, default: `0`]
+  error_payload jsonb
+  error_message text
+  created_by integer
+  created_time "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  updated_time "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.building_maintenance_location [headercolor: #C2572B] {
+  id bigint [pk]
+  building_maintenance_id integer [not null]
+  location_id integer
+  equipment_categories_id integer
+  equipment_types_id integer
+  equipment_id integer
+  start_date date
+  end_date date
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  floor_id integer [note: 'relation to ref_floor']
+  frequency integer [note: '1.Daily, 2.Week, 3.Month, 4.Quarter, 5.Semester, 6.Anually, 7.Reactive']
+  lembur integer [default: `0`, note: '1 Iya 0 Tidak']
+  lembur_date text
+  skip_weekend smallint [not null, default: `0`, note: '0: Generate plans for all days, 1: Skip weekends (Saturday/Sunday)']
+}
+
+Table monitoring.building_maintenance_location_plan [headercolor: #C2572B] {
+  id integer [pk]
+  building_maintenance_location_id "integer CONSTRAINT building_maintenance_locati_building_maintenance_locat_not_null" [not null]
+  plan_date date
+  action_date "timestamp(6) without time zone"
+  status varchar(1) [default: `0`, note: '1=Waiting Approval, 2=On Progress, 3=finish']
+  approval varchar(1) [note: '1=Approve, 2=Disapprove']
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  "note" text
+  image_before text
+  image_after text
+  finish_date "timestamp(6) without time zone"
+}
+
+Table monitoring.building_maintenance_location_plan_images [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(255)
+  size varchar(255)
+  type varchar(255)
+  base64 text
+  building_maintenance_location_plan_id "integer CONSTRAINT building_maintenance_locat_building_maintenance_locat_not_null1" [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.building_maintenance_maintainer [headercolor: #C2572B] {
+  id integer [pk]
+  building_maintenance_id "integer CONSTRAINT building_maintenance_maintaine_building_maintenance_id_not_null" [not null]
+  employee_id integer [not null]
+  checked smallint [default: `1`]
+}
+
+Table monitoring.complaint_cek [headercolor: #C2572B] {
+  id integer [pk]
+  complaint_id integer [not null]
+  division_id integer [not null]
+  location_id integer [not null]
+  equipment_id varchar(255)
+  form_cek_id integer [not null]
+  condition_id integer
+  date date [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  complaint_maintain_plan_id integer
+  notes text
+}
+
+Table monitoring.complaint_feedback [headercolor: #C2572B] {
+  id bigint [pk]
+  complaint_id integer [not null]
+  plan_id integer
+  satisfaction integer [not null]
+  notes text
+  feedback_by integer
+  feedback_time timestamptz [not null, default: `now()`]
+  created_by integer
+  created_time timestamptz [not null, default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.complaint_handling [headercolor: #C2572B] {
+  id integer [pk]
+  complainted_by integer [not null]
+  office_id integer [not null]
+  location_id integer
+  equipment_category_id varchar(255)
+  equipment_type_id varchar(255)
+  equipment_id varchar(255)
+  problem_category_id integer
+  problem_id integer
+  notes text [not null]
+  complainted_time "timestamp(6) with time zone" [not null]
+  supervisor varchar(255)
+  maintenance_category_id integer
+  handled_time "timestamp(6) with time zone"
+  maintainer varchar(3000)
+  status integer [not null, note: '1.New, 2.Maintain Planned, 3.Waiting Approval, 4.Finish']
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  floor_id integer
+  leader varchar(200)
+  ref_divisi_id integer
+  file varchar(255)
+  complain_division varchar(255)
+}
+
+Table monitoring.complaint_maintenance_plan [headercolor: #C2572B] {
+  id integer [pk]
+  complaint_id integer [not null]
+  plan_date "timestamp(6) without time zone"
+  progress_date "timestamp(6) with time zone"
+  notes text
+  status integer [not null, note: '1.Finish, 2.On Progress']
+  approval integer [note: '1.Setuju, 2.Tidak Setuju']
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  image_after varchar(255)
+  image_before varchar(255)
+  finish_date "timestamp(6) with time zone"
+}
+
+Table monitoring.complaint_maintenance_plan_image [headercolor: #C2572B] {
+  id integer [pk]
+  complaint_maintenance_plan_id "integer CONSTRAINT complaint_maintenance_plan__complaint_maintenance_plan_not_null" [not null]
+  name varchar(255)
+  size varchar(255)
+  type varchar(255)
+  base64 text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  path text
+}
+
+Table monitoring.content_settings [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  content text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  type varchar(200) [not null]
+  type_content varchar(200) [not null]
+}
+
+Table monitoring.equipment [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.equipment_id_seq'::regclass)`]
+  equipment_sub_type_id integer [not null]
+  equipment_brand_id integer
+  equipment_name varchar(255) [not null]
+  equipment_number integer
+  supplier_id integer
+  purchased_date date
+  capacity varchar(20)
+  price numeric(20,2)
+  room_id integer
+  installation_date date
+  warranty_start_date date
+  warranty_end_date date
+  description text
+  file text
+  status_id integer
+  createdtime "timestamp(6) with time zone" [not null, default: `now()`]
+  createdby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) with time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  catatan varchar(255)
+  id_division_office integer
+  is_operational integer [default: `1`]
+  category_asset_id integer
+  asset_code varchar(255)
+  employee_id integer
+  last_office_id integer
+  last_floor_id integer
+  last_room_id integer
+  last_photo text
+  book_value integer
+  pic_id integer
+  asset_status integer
+  rent_start_date date
+  rent_end_date date
+}
+
+Table monitoring.equipment_incoming [headercolor: #C2572B] {
+  id integer [pk]
+  building_maintenance_from_id integer [not null]
+  building_maintenance_to_id integer
+  pic_id integer [not null]
+  order_time "timestamp(6) with time zone" [not null]
+  order_number varchar(200) [not null]
+  notes text
+  bast_number varchar(200)
+  bast_date "timestamp(6) with time zone"
+  bast_file varchar(255)
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  supplier_id integer [not null]
+}
+
+Table monitoring.equipment_incoming_sub [headercolor: #C2572B] {
+  id integer [pk]
+  equipment_incoming_id integer [not null]
+  total_equipment_in integer [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  nama_barang varchar(200)
+  inventaris_satuan_id integer [not null, default: `0`]
+  kode_barang varchar [not null]
+}
+
+Table monitoring.equipment_location_history [headercolor: #C2572B] {
+  id integer [pk]
+  equipment_id integer [not null]
+  office_id integer
+  floor_id integer
+  room_id integer
+  photo text
+  created_by integer
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table monitoring.equipment_status_audit [headercolor: #C2572B] {
+  id bigint [pk]
+  equipment_id integer [not null]
+  old_status smallint
+  new_status smallint [not null]
+  changed_at timestamptz [not null, default: `now()`]
+  changed_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.file_backup [headercolor: #C2572B] {
+  id integer [pk]
+  local_path varchar(500) [not null, unique]
+  gcs_object varchar(500) [not null]
+  gcs_bucket varchar(255) [not null]
+  mime_type varchar(127)
+  size_bytes bigint [not null]
+  sha256 char(64) [not null]
+  original_mtime "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  backed_up_at "timestamp(0) without time zone" [not null, default: `CURRENT_TIMESTAMP`]
+  backed_up_by integer
+  source varchar(255) [default: `NULL::character varying`]
+}
+
+Table monitoring.fixed_asset [headercolor: #C2572B] {
+  id integer [pk]
+  equipment_sub_type_id integer
+  equipment_brand_id integer
+  equipment_name varchar(255)
+  equipment_number integer
+  supplier_id integer
+  purchased_date date
+  capacity varchar(20)
+  price numeric(20,2)
+  room_id integer
+  installation_date date
+  warranty_start_date date
+  warranty_end_date date
+  description text
+  file text
+  status_id integer
+  createdtime timestamptz
+  createdby integer
+  updatedtime timestamptz
+  updatedby integer
+  is_deleted char(1) [default: `'0'::bpchar`]
+  catatan varchar(255)
+  id_division_office integer
+  category_asset_id integer
+  asset_code varchar(255) [unique]
+  employee_id integer
+  last_office_id integer
+  last_floor_id integer
+  last_room_id integer
+  last_photo text
+  is_operational integer
+  book_value integer
+  pic_id integer
+  asset_status integer
+  rent_start_date date
+  rent_end_date date
+}
+
+Table monitoring.ref_location [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_location_id_seq'::regclass)`]
+  location_name varchar(200) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  id_office integer
+  code_location varchar(100)
+  id_floor integer
+  id_division_office integer
+}
+
+Table monitoring.inventory [headercolor: #C2572B] {
+  id integer [pk]
+  stock integer [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  kode_barang varchar [not null, unique]
+}
+
+Table monitoring.job_request [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  requested_by integer [not null]
+  office_id integer [not null]
+  location_id integer
+  equipment_category_id varchar(255)
+  equipment_type_id varchar(255)
+  equipment_id varchar(255)
+  problem_category_id integer
+  problem_id integer
+  notes text [not null]
+  requested_time "timestamp(6) with time zone" [not null]
+  supervisor varchar(255)
+  maintenance_category_id integer
+  handled_time "timestamp(6) with time zone"
+  maintainer varchar(3000)
+  status integer [not null, note: '1.New, 2.Maintain Planned, 3.Waiting Approval, 4.Finish']
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  floor_id integer
+  leader varchar(200)
+  ref_divisi_id integer
+  file varchar(255)
+  request_division varchar(255)
+}
+
+Table monitoring.letter_of_assignment [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  plan_id integer [not null]
+  plan_type "public.plan_type_data"
+  building_maintenance_location_id integer
+  letter_number integer
+  office_code varchar(255)
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+}
+
+Table monitoring.letter_of_assignment_job_description [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  job_description varchar(255)
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  letter_of_assignment_id varchar(255) [not null, default: `monitoring.gen_random_uuid() CONSTRAINT letter_of_assignment_job_descr_letter_of_assignment_id_not_null`]
+}
+
+Table monitoring.licenses_and_certificates_management [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  ref_office_id integer [not null]
+  ref_types_licenses_and_certificates "integer CONSTRAINT licenses_and_certificates_m_ref_types_licenses_and_cer_not_null" [not null]
+  status integer
+  number_licenses text
+  issuing_organization text
+  issue_date date
+  end_date date
+  reminder_date date
+  "note" text
+  file text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  renewal_plan_date date
+  renewal_finish_date date
+}
+
+Table monitoring.meter_reading [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  ref_office_id integer [not null]
+  location_id integer [not null]
+  tipe_meter_id integer [not null]
+  equipment_id integer [not null]
+  month integer [not null]
+  year integer [not null]
+  reading_date "timestamp(6) without time zone" [not null]
+  reading_before real [not null]
+  reading_after real [not null]
+  "note" text [not null]
+  file text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  serial_number text [not null, default: `''::text`]
+}
+
+Table monitoring.official_report [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  title text
+  number_report integer
+  number_report2 varchar
+  date_report date
+  ref_office_id_1 integer [not null]
+  ref_office_id_1_unit integer [not null]
+  ref_office_id_2_unit integer [not null]
+  request_date timestamptz
+  id_employee_1_approval integer
+  id_employee_2_approval integer
+  kepala_unit_id_approval integer
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  approval_1 varchar(1)
+  approval_2 varchar(1)
+  approval_3 varchar(1)
+  is_completion_report char(1) [default: `'0'::bpchar`, note: 'Flag to indicate if this is a work completion report: 0 = Regular report, 1 = Completion report']
+  report_category varchar(20) [not null, default: `'UMUM'::character varying`]
+  genset_data jsonb
+}
+
+Table monitoring.official_report_employee [headercolor: #C2572B] {
+  official_report_id uuid [not null]
+  employee_id integer [not null]
+  role char(1) [not null]
+  created_time timestamp [not null, default: `now()`]
+  created_by integer
+  updated_time timestamp
+  updated_by integer
+  is_deleted char(1) [default: `'0'::bpchar`]
+
+  indexes {
+    (official_report_id, employee_id, role) [pk]
+  }
+}
+
+Table monitoring.official_report_investigation [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  official_report_id uuid [not null]
+  title text
+  "note" text
+  condition_equipment integer
+  condition_other text
+  file text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  description text
+}
+
+Table monitoring.official_report_investigation_file [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  investigation_id uuid [not null]
+  file_path text [not null]
+  file_name varchar(255)
+  file_type varchar(50)
+  file_size integer
+  description text [note: 'Keterangan/description for each individual file']
+  display_order integer [default: `0`, note: 'Order of files for display purposes']
+  created_time timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by integer
+  updated_time timestamp
+  updated_by integer
+  is_deleted char(1) [default: `'0'::bpchar`]
+  follow_up_action text
+  Note: 'Stores multiple file attachments for each investigation with individual descriptions'
+}
+
+Table monitoring.ref_apd_type [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(100) [not null]
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_brand [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_brand_id_seq'::regclass)`]
+  merk varchar(200) [not null]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  createdby integer
+  updatedtime "timestamp(6) without time zone"
+  updatedby integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_building_classification [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_building_classification_id_seq'::regclass)`]
+  name varchar(100) [not null]
+  createdby integer [default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  floor_start integer [default: `0`]
+  floor_end integer [default: `0`]
+}
+
+Table monitoring.ref_cities [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  province_id uuid [not null]
+  code varchar(10)
+  name varchar(100) [not null]
+  type varchar(30) [not null]
+  created_time timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_time timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_condition [headercolor: #C2572B] {
+  id integer [pk]
+  divisi_id integer
+  maintenance_categories_id integer
+  sub_categories_equipment_id integer
+  status integer
+  name varchar(250) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  type_equipment_id varchar(255)
+  is_normal bool [not null, default: `false`]
+}
+
+Table monitoring.ref_division [headercolor: #C2572B] {
+  id integer [pk]
+  division_name varchar(200) [not null]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  createdby integer
+  updatedtime "timestamp(6) without time zone"
+  updatedby integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  maintenance_group char(1) [default: `'0'::bpchar`, note: '1 Yes 0 No']
+}
+
+Table monitoring.ref_division_office [headercolor: #C2572B] {
+  id integer [pk]
+  id_office integer [not null]
+  id_floor integer [not null]
+  name varchar(200) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer [not null]
+  updated_time "timestamp(6) without time zone"
+  updated_by integer [not null]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  status integer [not null, default: `1`]
+}
+
+Table monitoring.ref_equipment_categories [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(200) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_floor [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(200) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  id_office integer
+}
+
+Table monitoring.ref_form_cek [headercolor: #C2572B] {
+  id integer [pk]
+  maintenance_category_id integer [not null]
+  division_id integer [not null]
+  sub_categories_equipment_id integer
+  description varchar(255) [not null]
+  status integer [not null]
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  type_equipment_id varchar(255)
+}
+
+Table monitoring.ref_frequency [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(200) [not null]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  createdby integer
+  updatedtime "timestamp(6) without time zone"
+  updatedby integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_inventaris_satuan [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_inventaris_satuan_id_seq'::regclass)`]
+  name varchar(100) [not null]
+  createdby integer [default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_maintenance_categories [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_maintenance_categories_seq'::regclass)`]
+  name varchar(200) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+  id_division integer
+  maintenance_categories_for char(1) [default: `'0'::bpchar`, note: '1 Komplain 0 PM Plan']
+  is_asset_checklist integer [default: `0`]
+}
+
+Table monitoring.ref_office_class [headercolor: #C2572B] {
+  id integer [pk]
+  office_class varchar(100) [not null]
+  createdby integer [default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_office_time [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_office_time_id_seq'::regclass)`]
+  time_name varchar(200) [not null]
+  start_time "time(6) without time zone" [not null]
+  end_time "time(6) without time zone" [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_office_type [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_office_type_id_seq'::regclass)`]
+  office_type varchar(100) [not null]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  office_type_abbreviation varchar(20)
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  level_office_type char(1) [default: `'0'::bpchar`, note: '0 KCP 1 Cabang 2 Wilayah 3 Pusat']
+}
+
+Table monitoring.ref_office_type_2 [headercolor: #C2572B] {
+  id integer [pk]
+  office_type_2 varchar(100) [not null]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [not null, default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [not null, default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_problem [headercolor: #C2572B] {
+  id integer [pk]
+  problem_category_id integer
+  name varchar(200) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_problem_categories [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(100) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  id_division integer
+}
+
+Table monitoring.ref_provinces [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  code varchar(10) [not null, unique]
+  name varchar(100) [not null]
+  capital varchar(100) [not null]
+  created_time timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_time timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_sla_parameters [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  module_type smallint [not null]
+  maintenance_category_id integer
+  license_certificate_type_id integer
+  label varchar(255) [not null]
+  duration integer [not null]
+  time_unit varchar(20) [not null]
+  priority smallint [not null]
+  description text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_sub_categories_equipment [headercolor: #C2572B] {
+  id integer [pk]
+  equipment_category_id integer
+  name varchar(100) [not null]
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [default: `'0'::bpchar`, note: '0 - False 1 - True']
+}
+
+Table monitoring.ref_supplier [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(200) [not null]
+  address text [not null]
+  pic varchar(200) [not null]
+  phone varchar(20) [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.ref_tipe_meter [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_tipe_meter_id_seq'::regclass)`]
+  name varchar(100) [not null]
+  type_calculation_meter uuid
+  skala real [not null]
+  type_equipment_id integer [not null]
+  createdby integer [default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1. Liter, 2. M3, 3. Meter']
+  serial_number varchar
+  price_idr numeric(15,2) [not null, default: `0`]
+}
+
+Table monitoring.ref_type_equipment [headercolor: #C2572B] {
+  id integer [pk]
+  equipment_sub_category_id integer
+  name varchar(100) [not null]
+  type_equipment_code varchar(100)
+  createdby integer [not null, default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [default: `'0'::bpchar`, note: '0 - False 1 - True']
+  frequency integer [not null, default: `0`]
+  maintenance_categories_id text
+}
+
+Table monitoring.ref_types_licenses_and_certificates [headercolor: #C2572B] {
+  id integer [pk, default: `nextval('monitoring.ref_types_licenses_and_certificates_id_seq'::regclass)`]
+  name varchar(100) [not null]
+  createdby integer [default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.ref_types_meter_calculation [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  name varchar(100) [not null]
+  createdby integer [default: `'-1'::integer`]
+  createdtime "timestamp(6) without time zone" [not null, default: `now()`]
+  updatedby integer [default: `'-1'::integer`]
+  updatedtime "timestamp(6) without time zone" [default: `now()`]
+  is_deleted char(1) [not null, default: `'0'::bpchar`, note: '1 : Deleted']
+}
+
+Table monitoring.st_category [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(100) [not null]
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.st_inspection [headercolor: #C2572B] {
+  id integer [pk]
+  office_id integer [not null]
+  division_office_id integer
+  period_month smallint [not null]
+  period_year smallint [not null]
+  status varchar(20) [not null, default: `'draft'::character varying`]
+  submitted_by integer
+  submitted_at timestamptz
+  approved_by integer
+  approved_at timestamptz
+  rejected_reason text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.st_inspection_line [headercolor: #C2572B] {
+  id integer [pk]
+  inspection_id integer [not null]
+  line_type varchar(20) [not null]
+  ref_id integer [not null]
+  prev_condition varchar(30)
+  current_condition varchar(30)
+  "note" text
+  actual_stock integer
+  system_stock integer
+  stock_status varchar(20)
+  is_filled bool [not null, default: `false`]
+  ref_work_request_id uuid
+  ref_restock_id integer
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+}
+
+Table monitoring.st_k3_item [headercolor: #C2572B] {
+  id integer [pk]
+  k3_code varchar(50) [not null]
+  apd_type varchar(100)
+  size varchar(30)
+  quantity integer [not null, default: `0`]
+  unit_of_measure_id integer
+  office_id integer [not null]
+  division_office_id integer
+  purchased_date date
+  expiry_date date
+  is_lost bool [not null, default: `false`]
+  photo text
+  notes text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  apd_type_id integer
+  floor_id integer
+  location_id integer
+}
+
+Table monitoring.st_mandatory_tool [headercolor: #C2572B] {
+  id integer [pk]
+  name varchar(255) [not null]
+  category_id integer
+  unit_of_measure_id integer
+  min_quantity integer [not null, default: `1`]
+  sort_order integer
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.st_receiving [headercolor: #C2572B] {
+  id integer [pk]
+  receiving_date date
+  item_type varchar(20) [not null]
+  item_id integer [not null]
+  quantity integer [not null, default: `0`]
+  office_id integer [not null]
+  floor_id integer
+  location_id integer
+  photo text
+  notes text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.st_request [headercolor: #C2572B] {
+  id integer [pk]
+  request_number varchar(50) [not null]
+  request_kind varchar(20) [not null]
+  office_id integer [not null]
+  division_office_id integer
+  requested_by integer
+  request_date date
+  status varchar(20) [not null, default: `'draft'::character varying`]
+  approved_by integer
+  approved_at timestamptz
+  rejected_reason text
+  notes text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  floor_id integer
+  location_id integer
+}
+
+Table monitoring.st_request_item [headercolor: #C2572B] {
+  id integer [pk]
+  request_id integer [not null]
+  item_ref_type varchar(20) [not null]
+  ref_id integer
+  item_name varchar(255)
+  quantity integer [not null, default: `1`]
+  unit_of_measure_id integer
+  reason varchar(50)
+  "note" text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+}
+
+Table monitoring.st_supply_item [headercolor: #C2572B] {
+  id integer [pk]
+  item_code varchar(50) [not null]
+  name varchar(255) [not null]
+  unit_of_measure_id integer
+  min_stock integer [not null, default: `0`]
+  critical_stock integer [not null, default: `0`]
+  current_stock integer [not null, default: `0`]
+  avg_cost numeric(15,2) [not null, default: `0`]
+  office_id integer [not null]
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  division_office_id integer
+}
+
+Table monitoring.st_supply_item_equipment_type [headercolor: #C2572B] {
+  id integer [pk]
+  supply_item_id integer [not null]
+  type_equipment_id integer [not null]
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+}
+
+Table monitoring.st_supply_stock_movement [headercolor: #C2572B] {
+  id integer [pk]
+  supply_item_id integer [not null]
+  movement_date date [not null]
+  movement_type varchar(20) [not null]
+  quantity integer [not null]
+  unit_cost numeric(15,2)
+  supplier varchar(255)
+  ref_request_id integer
+  "note" text
+  resulting_stock integer
+  resulting_avg_cost numeric(15,2)
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  supplier_id integer
+  total_cost numeric(15,2)
+  attachment text
+  recipient varchar(255)
+}
+
+Table monitoring.st_tool [headercolor: #C2572B] {
+  id integer [pk]
+  tool_code varchar(50) [not null]
+  name varchar(255) [not null]
+  category_id integer
+  brand varchar(100)
+  type varchar(100)
+  unit_of_measure_id integer
+  tracking_mode varchar(20) [not null]
+  quantity integer [not null, default: `0`]
+  division_office_id integer
+  office_id integer [not null]
+  price numeric(15,2)
+  purchased_date date
+  delivery_date date
+  received_date date
+  warranty_end_date date
+  economic_life_months integer
+  notes text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  brand_id integer
+  photos text [not null, default: `'[]'::text`]
+  mandatory_tool_id integer
+}
+
+Table monitoring.st_tool_unit [headercolor: #C2572B] {
+  id integer [pk]
+  tool_id integer [not null]
+  serial_number varchar(100)
+  qr_code varchar(100) [not null]
+  condition varchar(30) [not null, default: `'Baik'::character varying`]
+  office_id integer
+  final_photo text
+  created_time timestamptz [not null, default: `now()`]
+  created_by integer
+  updated_time timestamptz
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  floor_id integer
+  location_id integer
+}
+
+Table monitoring.submission_equipment [headercolor: #C2572B] {
+  id integer [pk]
+  building_maintenance_to_id integer [not null]
+  pic_requestor_id integer [not null]
+  exit_time "timestamp(6) with time zone" [not null]
+  filling_number varchar(200) [not null]
+  status integer [not null, default: `0`]
+  notes_requestor text
+  street_letter_number varchar(200)
+  street_letter_file varchar(255)
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  pickup_time "timestamp(6) with time zone"
+  approval_by integer [not null, default: `0`]
+  pic_pickup_id integer
+  location_id integer [not null, default: `0`]
+}
+
+Table monitoring.submission_equipment_sub [headercolor: #C2572B] {
+  id integer [pk]
+  submission_equipment_id integer [not null]
+  total_equipment_out integer [not null]
+  notes text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  inventaris_satuan_id integer [not null]
+  nama_barang varchar [not null]
+  kode_barang varchar [not null]
+  stock_history integer
+  equipment_incoming_notes text [not null, default: `'-'::text`]
+}
+
+Table monitoring.submission_report [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  ref_office_id integer [not null]
+  type_office integer [not null]
+  month integer [not null]
+  year integer [not null]
+  divisi_id integer [not null]
+  ref_maintenance_categories text
+  lembur integer
+  request_date "timestamp(6) without time zone" [not null]
+  file_request_excel text [not null]
+  file_request_pdf text [not null]
+  status integer [not null, default: `1`]
+  kepala_unit_id integer
+  kepala_unit_date "timestamp(6) without time zone"
+  kepala_kanwil_id integer
+  kepala_kanwil_date "timestamp(6) without time zone"
+  direktur_id integer
+  direktur_date "timestamp(6) without time zone"
+  type_report integer [not null]
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+}
+
+Table monitoring.tmp_pegawai [headercolor: #C2572B] {
+  NIP varchar(255)
+  "Nama Pegawai *" varchar(255)
+  "Nomor Telepon *" varchar(255)
+  "Alamat Email *" varchar(255)
+  "Kantor Wilayah" varchar(255)
+  office_name varchar(255)
+  "Perusahaan *" varchar(255)
+  "Posisi / Jabatan *" varchar(255)
+  "Nama Divisi *" varchar(255)
+  "Role *" varchar(255)
+  "Status *" varchar(255)
+  "Nama Pengguna *" varchar(255)
+  "Kata Sandi *" varchar(255)
+  "Konfirmasi Kata Sandi *" varchar(255)
+  Note: 'Tanpa primary key'
+}
+
+Table monitoring.uploaded_file [headercolor: #C2572B] {
+  id bigint [pk]
+  local_path varchar(500) [not null, unique]
+  file_size bigint
+  file_mtime "timestamp(0) without time zone" [not null]
+  registered_at "timestamp(0) without time zone" [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table monitoring.user_guide [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  name varchar(200) [not null]
+  content text
+  created_time "timestamp(6) without time zone" [not null, default: `now()`]
+  created_by integer
+  updated_time "timestamp(6) without time zone"
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  type varchar(200) [not null]
+}
+
+Table monitoring.work_request_documents [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  work_request_id uuid [not null]
+  document_type varchar(10) [not null]
+  file_path varchar(500) [not null]
+  letter_number varchar(200)
+  office_code varchar(200)
+  perihal text
+  created_time "timestamp(0) without time zone" [not null, default: `now()`]
+  updated_time "timestamp(0) without time zone"
+  created_by integer
+}
+
+Table monitoring.work_request_employees [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  work_request_id uuid [not null, note: 'Reference to work request']
+  employee_id integer [not null, note: 'Reference to employee']
+  role varchar(20) [not null, note: 'Employee role in work request: requester or technician']
+  created_time timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_time timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [default: `'0'::bpchar`]
+  Note: 'Pivot table to store multiple employees (requesters and technicians) for work requests'
+}
+
+Table monitoring.work_request_items [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  work_request_id uuid [not null, note: 'Foreign key reference to work_requests table']
+  item_sequence_number integer [not null, default: `1`, note: 'Sequential number for ordering items within a work request']
+  item_description text [not null, note: 'Detailed description of the work item']
+  quantity numeric(10,2) [note: 'Kuantitas dalam unit pengukuran (volume, berat, dll)']
+  total_items integer [not null, note: 'Jumlah barang/item yang diminta']
+  unit_of_measurement_id integer [note: 'Foreign key reference to ref_inventaris_satuan table']
+  unit_price numeric(12,2) [not null, default: `0`, note: 'Price per unit (supports decimal values for currency)']
+  created_time timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_time timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [default: `'0'::bpchar`, note: 'Soft delete flag: 0=Active, 1=Deleted']
+  negotiated_unit_price numeric(15,2) [note: 'Harga satuan hasil negosiasi (tidak boleh lebih dari unit_price)']
+  negotiated_by_employee_id integer [note: 'Employee yang melakukan negosiasi harga']
+  negotiated_at timestamp [note: 'Waktu negosiasi harga dilakukan']
+  negotiation_notes text [note: 'Catatan negosiasi harga per item']
+  total_price numeric(15,2)
+  negotiated_type varchar(100)
+  Note: 'Detail table for individual items within each work request with soft delete capability'
+}
+
+Table monitoring.work_request_schedule_members [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  schedule_id uuid [not null]
+  member_sequence integer [not null, default: `1`]
+  member_name varchar(255) [default: `NULL::character varying`]
+  member_role varchar(255)
+  member_task text
+  created_time "timestamp(0) without time zone" [not null, default: `now()`]
+  updated_time "timestamp(0) without time zone"
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  position_id integer
+  employee_id bigint
+}
+
+Table monitoring.work_request_schedules [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  work_request_id uuid [not null]
+  start_date date
+  end_date date
+  notes text
+  assignment_letter_number varchar(100)
+  assignment_letter_date date
+  created_time "timestamp(0) without time zone" [not null, default: `now()`]
+  updated_time "timestamp(0) without time zone"
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [not null, default: `'0'::bpchar`]
+  location_id integer
+}
+
+Table monitoring.work_requests [headercolor: #C2572B] {
+  id uuid [pk, default: `monitoring.gen_random_uuid()`]
+  official_report_id uuid [not null]
+  work_request_number varchar(50) [not null, unique, note: 'Unique work request identifier number']
+  request_date date [not null, note: 'Date when the work request was submitted']
+  requester_description text [note: 'Detailed description provided by the requester']
+  technician_approval_status char(1) [note: 'Technician approval status: A=APPROVED, R=REJECTED, P=PENDING']
+  technician_approval_id integer
+  unit_head_employee_id integer [note: 'Foreign key reference to employee table - unit head who received/approved']
+  unit_head_approval_status char(1) [note: 'Unit head approval status: A=APPROVED, R=REJECTED, P=PENDING']
+  unit_head_approval_id integer
+  urgency_level varchar(10) [note: 'Work request priority: HIGH, MEDIUM, LOW']
+  estimator_employee_id integer [note: 'Foreign key reference to employee table - cost estimator']
+  cost_charged_to varchar(20) [note: 'Department or entity responsible for costs']
+  estimated_work_duration varchar(50) [note: 'Estimated time required to complete the work']
+  checker_employee_id integer [note: 'Foreign key reference to employee table - quality checker']
+  check_date date [note: 'Date when work was inspected']
+  check_time time [note: 'Time when work was inspected']
+  worker_employee_id integer [note: 'Foreign key reference to employee table - person who performed the work']
+  work_completion_date date [note: 'Date when work was completed']
+  work_completion_time time [note: 'Time when work was completed']
+  work_request_notes text [note: 'Additional notes or comments about the work request']
+  tenant_approval_status char(1) [note: 'Tenant approval status: A=APPROVED, R=REJECTED, P=PENDING']
+  tenant_approval_id integer
+  created_time timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_time timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by integer
+  updated_by integer
+  is_deleted char(1) [default: `'0'::bpchar`, note: 'Soft delete flag: 0=Active, 1=Deleted']
+  estimator_approval_status char(1) [note: 'Status persetujuan estimator: A=Approved, R=Rejected, P=Pending']
+  estimator_approval_notes text [note: 'Catatan persetujuan dari estimator']
+  work_completion_report_id uuid [note: 'Reference to official_report for work completion (berita acara)']
+  management_fee numeric(19,4) [default: `0`]
+  management_fee_rate numeric(5,2) [default: `0`]
+  ppn numeric(19,4) [default: `0`]
+  ppn_rate numeric(5,2) [default: `0`]
+  pph numeric(19,4) [default: `0`]
+  pph_rate numeric(5,2) [default: `0`]
+  nego_notes text
+  nego_approver_name varchar(255)
+  nego_finalization_date date
+  nego_result varchar(20)
+  rekening_number varchar(50)
+  rekening_name varchar(255)
+  rekening_bank varchar(100)
+  nego_approver_position integer
+  Note: 'Master table for work request data with soft delete capability'
+}
+
+Table olap.dim_office [headercolor: #2F8F6B] {
+  office_key integer [pk]
+  office_id integer [not null, unique]
+  office_code varchar(20) [not null, unique]
+  office_name varchar(100) [not null]
+  office_type_id integer [not null]
+  office_type_name varchar(100)
+  level_office_type varchar(1) [not null, note: '3=Kantor Pusat, 2=Kantor Wilayah, 1=Kantor Cabang, 0=Kantor Outlet']
+  parent_office_code varchar(20) [note: 'Direct parent: Level 0 → KC, Level 1 → self']
+  region_office_code varchar(20) [note: 'Regional: Level 2 → self, others → Wilayah mereka']
+  outlet_office_code varchar(20)
+  outlet_office_name varchar(100)
+  outlet_office_type varchar(100)
+  cabang_office_code varchar(20)
+  cabang_office_name varchar(100)
+  cabang_office_type varchar(100)
+  wilayah_office_code varchar(20)
+  wilayah_office_name varchar(100)
+  pusat_office_code varchar(20)
+  pusat_office_name varchar(100)
+  status varchar(1)
+  office_class_id integer
+  office_class_name varchar(100)
+  area varchar(20)
+  address varchar(255)
+  province_id integer
+  province_name varchar(100)
+  city_id integer
+  city_name varchar(100)
+  latitude numeric(10,8)
+  longitude numeric(11,8)
+  is_active bool [default: `true`, note: 'FALSE jika kantor soft-deleted di ref_office_btn']
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Office dimension with 4-level denormalized hierarchy (Level 3,2,1,0)'
+}
+
+Table olap.fact_asset_availability_monthly [headercolor: #2F8F6B] {
+  office_key integer [not null]
+  year_month integer [not null]
+  total_count integer [not null, default: `0`]
+  available_count integer [not null, default: `0`]
+  damaged_count integer [not null, default: `0`]
+  last_recalculated_at timestamp
+
+  indexes {
+    (office_key, year_month) [pk]
+  }
+}
+
+Table olap.fact_complaint_monthly [headercolor: #2F8F6B] {
+  office_key integer [not null]
+  year_month integer [not null]
+  new_count integer [not null, default: `0`]
+  planned_count integer [not null, default: `0`]
+  on_progress_count integer [not null, default: `0`]
+  pending_count integer [not null, default: `0`]
+  finished_count integer [not null, default: `0`]
+  engineering_count integer [not null, default: `0`]
+  housekeeping_count integer [not null, default: `0`]
+  security_count integer [not null, default: `0`]
+  division_1_from integer [not null, default: `0`, note: 'Komplain yang hanya berasal dari divisi 1 (single-source)']
+  division_2_from integer [not null, default: `0`]
+  division_3_from integer [not null, default: `0`]
+  division_4_from integer [not null, default: `0`]
+  division_5_from integer [not null, default: `0`]
+  division_6_from integer [not null, default: `0`]
+  division_7_from integer [not null, default: `0`]
+  division_multi_from integer [not null, default: `0`, note: 'Komplain yang berasal dari lebih dari 1 divisi']
+  miss_engineering integer [not null, default: `0`, note: 'Komplain divisi Engineering yang belum selesai (status != 5)']
+  miss_housekeeping integer [not null, default: `0`]
+  miss_security integer [not null, default: `0`]
+  last_recalculated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    (office_key, year_month) [pk]
+  }
+  Note: 'Monthly aggregate Complaint fact — 1 baris per (kantor, bulan). Grain: YYYYMM.'
+}
+
+Table olap.fact_maintenance_monthly [headercolor: #2F8F6B] {
+  office_key integer [not null]
+  year_month integer [not null, note: 'Format YYYYMM, e.g. 202604 = April 2026']
+  unprocessed_count integer [not null, default: `0`]
+  process_count integer [not null, default: `0`]
+  pending_count integer [not null, default: `0`]
+  finished_count integer [not null, default: `0`]
+  engineering_count integer [not null, default: `0`]
+  housekeeping_count integer [not null, default: `0`]
+  security_count integer [not null, default: `0`]
+  harian_count integer [not null, default: `0`]
+  mingguan_count integer [not null, default: `0`]
+  bulanan_count integer [not null, default: `0`]
+  triwulan_count integer [not null, default: `0`]
+  semester_count integer [not null, default: `0`]
+  tahunan_count integer [not null, default: `0`]
+  reaktif_count integer [not null, default: `0`]
+  miss_engineering integer [not null, default: `0`, note: 'Plan divisi Engineering dengan status pending (status=2)']
+  miss_housekeeping integer [not null, default: `0`]
+  miss_security integer [not null, default: `0`]
+  last_recalculated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    (office_key, year_month) [pk]
+  }
+  Note: 'Monthly aggregate PM Plan fact — 1 baris per (kantor, bulan). Grain: YYYYMM.'
+}
+
+Table olap.fact_sla_complaint_monthly [headercolor: #2F8F6B] {
+  office_key integer [not null]
+  year_month integer [not null]
+  total_count integer [not null, default: `0`]
+  sla_met_count integer [not null, default: `0`]
+  sla_breached_count integer [not null, default: `0`]
+  in_progress_count integer [not null, default: `0`]
+  overtime_count integer [not null, default: `0`]
+  avg_duration_hours numeric [not null, default: `0`]
+  last_recalculated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  pending_approval_count integer [not null, default: `0`]
+
+  indexes {
+    (office_key, year_month) [pk]
+  }
+}
+
+Table olap.fact_sla_license_monthly [headercolor: #2F8F6B] {
+  office_key integer [not null]
+  year_month integer [not null]
+  total_count integer [not null, default: `0`]
+  on_time_count integer [not null, default: `0`]
+  late_count integer [not null, default: `0`]
+  active_count integer [not null, default: `0`]
+  expiring_soon_count integer [not null, default: `0`]
+  last_recalculated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  in_progress_count integer [not null, default: `0`]
+  overtime_count integer [not null, default: `0`]
+
+  indexes {
+    (office_key, year_month) [pk]
+  }
+}
+
+Table olap.fact_sla_maintenance_monthly [headercolor: #2F8F6B] {
+  office_key integer [not null]
+  year_month integer [not null]
+  total_count integer [not null, default: `0`]
+  sla_met_count integer [not null, default: `0`]
+  sla_breached_count integer [not null, default: `0`]
+  in_progress_count integer [not null, default: `0`]
+  overtime_count integer [not null, default: `0`]
+  avg_duration_hours numeric [not null, default: `0`]
+  last_recalculated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  planned_count integer [not null, default: `0`]
+  finished_count integer [not null, default: `0`]
+  verified_count integer [not null, default: `0`]
+
+  indexes {
+    (office_key, year_month) [pk]
+  }
+}
+
+Table olap.pending_refresh [headercolor: #2F8F6B] {
+  source_table varchar(30) [not null, note: 'maintenance = fact_maintenance_monthly, complaint = fact_complaint_monthly']
+  year_month integer [not null, note: 'Bulan yang perlu direcalculate, format YYYYMM']
+  queued_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    (source_table, year_month) [pk]
+  }
+  Note: 'Dirty-flag table — satu entry per (source, bulan) yang perlu direcalculate'
+}
+
+Table olap_old.agg_dashboard_monthly [headercolor: #8A5CC2] {
+  agg_key bigint [pk]
+  year_actual integer [not null]
+  month_actual integer [not null]
+  office_key integer [not null]
+  division_key integer [not null]
+  maint_plan_harian_sum integer [default: `0`]
+  maint_plan_mingguan_sum integer [default: `0`]
+  maint_plan_bulanan_sum integer [default: `0`]
+  maint_plan_triwulan_sum integer [default: `0`]
+  maint_plan_semester_sum integer [default: `0`]
+  maint_plan_tahunan_sum integer [default: `0`]
+  maint_plan_reaktif_sum integer [default: `0`]
+  maint_plan_total_sum integer [default: `0`]
+  maint_completed_sum integer [default: `0`]
+  maint_pending_sum integer [default: `0`]
+  maint_overdue_sum integer [default: `0`]
+  complaint_total_sum integer [default: `0`]
+  complaint_resolved_sum integer [default: `0`]
+  complaint_pending_sum integer [default: `0`]
+  complaint_overdue_sum integer [default: `0`]
+  completion_rate_avg numeric(5,2)
+  on_time_rate_avg numeric(5,2)
+  avg_resolution_time_hours_avg numeric(10,2)
+  etl_created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_batch_id bigint
+  Note: 'Monthly pre-aggregated dashboard metrics - fast queries without scanning fact tables'
+}
+
+Table olap_old.dim_complaint_status [headercolor: #8A5CC2] {
+  status_key integer [pk]
+  status_id integer [not null, unique, note: 'INTEGER values: 1=New, 2=Planned, 3=On Progress, 4=Pending, 5=Finish']
+  status_code varchar(10) [not null]
+  status_name varchar(50) [not null]
+  status_description text
+  is_resolved bool [default: `false`, note: 'TRUE ONLY if status = 5 (Finish/Closed)']
+  is_pending bool [default: `false`, note: 'TRUE if status IN (1, 2, 3, 4) - not finished']
+  sort_order integer
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Complaint status dimension'
+}
+
+Table olap_old.dim_division [headercolor: #8A5CC2] {
+  division_key integer [pk]
+  division_id integer [not null, unique]
+  division_code varchar(10) [not null]
+  division_name varchar(100) [not null]
+  division_name_short varchar(20)
+  sort_order integer
+  is_active bool [default: `true`]
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Division dimension (Engineering, Housekeeping, Security, Operator)'
+}
+
+Table olap_old.dim_frequency [headercolor: #8A5CC2] {
+  frequency_key integer [pk]
+  frequency_id integer [not null, unique]
+  frequency_code varchar(10) [not null]
+  frequency_name varchar(50) [not null]
+  frequency_name_en varchar(50)
+  interval_value integer
+  interval_unit varchar(20) [note: 'Unit of interval: day, week, month, year']
+  sort_order integer
+  is_active bool [default: `true`]
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Maintenance frequency dimension'
+}
+
+Table olap_old.dim_location [headercolor: #8A5CC2] {
+  location_key integer [pk]
+  location_id integer [not null, unique]
+  location_code varchar(50) [not null]
+  location_name varchar(200) [not null]
+  office_key integer
+  floor_id integer
+  floor_name varchar(100)
+  division_office_id integer
+  division_office_name varchar(100)
+  is_active bool [default: `true`]
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Location dimension for maintenance activities'
+}
+
+Table olap_old.dim_maintenance_status [headercolor: #8A5CC2] {
+  status_key integer [pk]
+  status_id varchar(1) [not null, unique, note: 'STRING values: 0=New, 1=On Progress, 2=Pending, 3=Finish']
+  status_code varchar(10) [not null]
+  status_name varchar(50) [not null]
+  status_description text
+  is_completed bool [default: `false`, note: 'TRUE if status = 3 (Finish)']
+  is_pending bool [default: `false`, note: 'TRUE if status IN (0, 1, 2)']
+  sort_order integer
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Maintenance task status dimension'
+}
+
+Table olap_old.dim_office [headercolor: #8A5CC2] {
+  office_key integer [pk]
+  office_id integer [not null, unique]
+  office_code varchar(20) [not null, unique]
+  office_name varchar(100) [not null]
+  office_type_id integer [not null]
+  office_type_name varchar(100)
+  level_office_type varchar(1) [not null, note: '3=Kantor Pusat, 2=Kantor Wilayah, 1=Kantor Cabang, 0=Kantor Outlet']
+  parent_office_code varchar(20) [note: 'Direct parent reference - for Level 0 points to KC, for Level 1 points to self']
+  region_office_code varchar(20) [note: 'Regional office reference - for Level 2 points to self, others point to their Wilayah']
+  outlet_office_code varchar(20) [note: 'Populated only for Level 0 offices (KCP, etc.)']
+  outlet_office_name varchar(100)
+  outlet_office_type varchar(100)
+  cabang_office_code varchar(20) [note: 'Populated for Level 0 (parent KC) and Level 1 (self)']
+  cabang_office_name varchar(100)
+  cabang_office_type varchar(100)
+  wilayah_office_code varchar(20) [note: 'Populated for all levels - regional office code']
+  wilayah_office_name varchar(100)
+  pusat_office_code varchar(20) [note: 'Populated for all levels - head office code (if exists)']
+  pusat_office_name varchar(100)
+  status varchar(1)
+  office_class_id integer
+  office_class_name varchar(100)
+  area varchar(20)
+  address varchar(255)
+  province_id integer
+  province_name varchar(100)
+  city_id integer
+  city_name varchar(100)
+  latitude numeric(10,8)
+  longitude numeric(11,8)
+  is_active bool [default: `true`]
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Office dimension with 4-level denormalized hierarchy (Level 3,2,1,0)'
+}
+
+Table olap_old.dim_time [headercolor: #8A5CC2] {
+  time_key integer [pk, note: 'Surrogate key in format YYYYMMDD (e.g., 20260104)']
+  date_actual date [not null, unique]
+  day_of_week integer [not null, note: 'ISO day of week: 1=Monday, 2=Tuesday, ..., 7=Sunday']
+  day_of_month integer [not null]
+  day_of_year integer [not null]
+  day_name varchar(20) [not null]
+  week_of_year integer [not null]
+  week_of_month integer [not null]
+  month_actual integer [not null]
+  month_name varchar(20) [not null]
+  month_name_abbr varchar(3) [not null]
+  quarter_actual integer [not null]
+  quarter_name varchar(10) [not null]
+  year_actual integer [not null]
+  year_month varchar(7) [not null]
+  year_quarter varchar(7) [not null]
+  is_weekend bool [not null, note: 'TRUE if Saturday (6) or Sunday (7)']
+  is_holiday bool [default: `false`]
+  holiday_name varchar(100)
+  fiscal_year integer
+  fiscal_quarter integer
+  fiscal_month integer
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  Note: 'Time dimension with full date hierarchy - pre-populated for 10 years'
+}
+
+Table olap_old.etl_batch_log [headercolor: #8A5CC2] {
+  batch_id bigint [pk]
+  batch_name varchar(100) [not null]
+  etl_process varchar(100) [not null, note: 'Type of ETL process (queue-processor, daily-snapshot, etc.)']
+  start_time timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  end_time timestamp
+  status varchar(20) [not null, default: `'RUNNING'::character varying`]
+  rows_extracted integer
+  rows_loaded integer [note: 'Number of rows successfully loaded to fact tables']
+  rows_updated integer
+  rows_rejected integer
+  error_message text
+  created_by varchar(100) [default: `'SYSTEM'::character varying`]
+  Note: 'ETL batch execution log for tracking and monitoring'
+}
+
+Table olap_old.etl_data_quality_log [headercolor: #8A5CC2] {
+  quality_id bigint [pk]
+  batch_id bigint
+  check_time timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  table_name varchar(100) [not null]
+  check_type varchar(50) [not null, note: 'DQ dimension: Completeness, Accuracy, Consistency, Timeliness, Uniqueness']
+  check_name varchar(100) [not null]
+  check_result varchar(20) [not null]
+  expected_value numeric [note: 'Expected metric value (e.g., row count from source)']
+  actual_value numeric [note: 'Actual metric value (e.g., row count in OLAP)']
+  threshold_value numeric
+  check_details text
+  Note: 'Data quality check results for monitoring data health'
+}
+
+Table olap_old.etl_error_log [headercolor: #8A5CC2] {
+  error_id bigint [pk]
+  batch_id bigint
+  error_time timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  source_table varchar(100)
+  source_id integer
+  error_type varchar(50) [note: 'Categorized error type for filtering and analysis']
+  error_message text [not null]
+  error_detail text
+  sql_state varchar(5)
+  context jsonb [note: 'JSON context for debugging (e.g., record IDs, values)']
+  Note: 'Detailed error log for ETL processes - for debugging'
+}
+
+Table olap_old.etl_queue [headercolor: #8A5CC2] {
+  queue_id bigint [pk]
+  source_schema varchar(50) [not null, default: `'monitoring'::character varying`]
+  source_table varchar(100) [not null, note: 'Source table name (e.g., building_maintenance_location_plan)']
+  record_id integer [not null, note: 'Primary key of changed record']
+  operation varchar(100) [not null, note: 'Type of change: INSERT, UPDATE, or DELETE']
+  payload jsonb [note: 'Optional JSON payload with changed column values']
+  queued_at timestamp [default: `CURRENT_TIMESTAMP`]
+  processed bool [default: `false`]
+  processed_at timestamp
+  retry_count integer [default: `0`, note: 'Number of processing attempts (max 5)']
+  error_message text
+  Note: 'Lightweight queue for capturing data changes - minimal trigger overhead'
+}
+
+Table olap_old.fact_complaint [headercolor: #8A5CC2] {
+  fact_key bigint [not null]
+  complaint_date_key integer [not null, note: 'Date key when complaint created (partition key)']
+  handled_date_key integer
+  office_key integer [not null]
+  division_key integer [not null]
+  status_key integer [not null]
+  location_key integer
+  complaint_id integer [not null, note: 'Degenerate dimension - FK to source table for drill-to-detail']
+  problem_category_id integer
+  problem_id integer
+  complaint_count integer [default: `1`]
+  resolved_count integer [default: `0`, note: 'Calculated: 1 if status_id = 5, else 0']
+  pending_count integer [default: `0`, note: 'Calculated: 1 if status_id IN (1,2,3,4), else 0']
+  resolution_time_hours numeric(10,2)
+  response_duration_hours numeric(10,2)
+  is_resolved bool [default: `false`]
+  is_overdue bool [default: `false`]
+  is_deleted bool [default: `false`]
+  resolved_date_key integer
+  source_created_at timestamp
+  source_updated_at timestamp
+  etl_created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_batch_id bigint
+
+  indexes {
+    (fact_key, complaint_date_key) [pk]
+  }
+  Note: 'Complaint fact table - transaction grain, partitioned by year | Dipartisi: fact_complaint_2024, fact_complaint_2025, fact_complaint_2026, fact_complaint_2027, fact_complaint_2028'
+}
+
+Table olap_old.fact_dashboard_daily [headercolor: #8A5CC2] {
+  fact_key bigint [not null]
+  snapshot_date_key integer [not null, note: 'Date of snapshot (partition key)']
+  office_key integer [not null]
+  division_key integer [not null]
+  maint_plan_harian integer [default: `0`]
+  maint_plan_mingguan integer [default: `0`]
+  maint_plan_bulanan integer [default: `0`]
+  maint_plan_triwulan integer [default: `0`]
+  maint_plan_semester integer [default: `0`]
+  maint_plan_tahunan integer [default: `0`]
+  maint_plan_reaktif integer [default: `0`]
+  maint_plan_total integer [default: `0`, note: 'Sum of all frequency counts']
+  maint_completed integer [default: `0`]
+  maint_pending integer [default: `0`]
+  maint_overdue integer [default: `0`]
+  complaint_total integer [default: `0`]
+  complaint_resolved integer [default: `0`]
+  complaint_pending integer [default: `0`]
+  complaint_overdue integer [default: `0`]
+  completion_rate numeric(5,2) [note: 'Percentage: (maint_completed / maint_plan_total) * 100']
+  on_time_rate numeric(5,2)
+  avg_resolution_time_hours numeric(10,2)
+  etl_created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_batch_id bigint
+
+  indexes {
+    (fact_key, snapshot_date_key) [pk]
+  }
+  Note: 'Daily snapshot fact table for dashboard KPIs - pre-aggregated for performance | Dipartisi: fact_dashboard_daily_2024, fact_dashboard_daily_2025, fact_dashboard_daily_2026, fact_dashboard_daily_2027, fact_dashboard_daily_2028'
+}
+
+Table olap_old.fact_maintenance_plan [headercolor: #8A5CC2] {
+  fact_key bigint [not null]
+  plan_date_key integer [not null, note: 'Date key when plan is scheduled (partition key)']
+  action_date_key integer
+  finish_date_key integer
+  office_key integer [not null]
+  division_key integer [not null]
+  frequency_key integer [not null]
+  status_key integer [not null]
+  location_key integer
+  plan_id integer [not null, note: 'Degenerate dimension - FK to source table for drill-to-detail']
+  maintenance_id integer [not null]
+  maintenance_location_id integer [not null]
+  plan_count integer [default: `1`]
+  completed_count integer [default: `0`, note: 'Calculated: 1 if status_id = 3, else 0']
+  pending_count integer [default: `0`, note: 'Calculated: 1 if status_id IN (0,1,2), else 0']
+  overdue_count integer [default: `0`]
+  planned_duration_days numeric(10,2)
+  actual_duration_days numeric(10,2)
+  delay_duration_days numeric(10,2)
+  is_deleted bool [default: `false`]
+  source_created_at timestamp
+  source_updated_at timestamp
+  etl_created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  etl_batch_id bigint
+
+  indexes {
+    (fact_key, plan_date_key) [pk]
+  }
+  Note: 'Maintenance plan fact table - accumulating snapshot, partitioned by year | Dipartisi: fact_maintenance_plan_2024, fact_maintenance_plan_2025, fact_maintenance_plan_2026, fact_maintenance_plan_2027, fact_maintenance_plan_2028'
+}
+
+Table public.migration [headercolor: #B58A16] {
+  version varchar(180) [pk]
+  apply_time integer
+}
+
+Table public.queue [headercolor: #B58A16] {
+  id integer [pk]
+  channel varchar(255) [not null, note: 'Queue channel name (e.g., bmis-olap)']
+  job bytea [not null, note: 'Serialized job object']
+  pushed_at integer [not null]
+  ttr integer [not null, note: 'Time to reserve (seconds)']
+  delay integer [not null, default: `0`]
+  priority integer [not null, default: `1024`, note: 'Job priority (lower = higher priority)']
+  reserved_at integer
+  attempt integer
+  done_at integer
+  Note: 'Yii2 Queue table for background job processing'
+}
+
+Table public.scheduler_log [headercolor: #B58A16] {
+  id integer [pk]
+  scheduler_task_id integer [not null]
+  started_at "timestamp(0) without time zone" [not null, default: `CURRENT_TIMESTAMP`]
+  ended_at "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  output text [not null]
+  error bool [not null, default: `false`]
+}
+
+Table public.scheduler_task [headercolor: #B58A16] {
+  id integer [pk]
+  name varchar(45) [not null, unique]
+  schedule varchar(45) [not null]
+  description text [not null]
+  status_id integer [not null]
+  started_at "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  last_run "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  next_run "timestamp(0) without time zone" [default: `NULL::timestamp without time zone`]
+  active bool [not null, default: `false`]
+}
+
+Table public.schema_migrations [headercolor: #B58A16] {
+  version varchar(255) [pk]
+  applied_at timestamptz [not null, default: `now()`]
+}
+
+TableGroup authorize {
+  authorize.auth_assignment
+  authorize.employee
+  authorize.employee_position
+  authorize.permissions
+  authorize.ref_position
+  authorize.role
+  authorize.role_data_access
+  authorize.role_has_permissions
+  authorize.role_item
+  authorize.role_permission_conditions
+  authorize."user"
+  authorize.user_visit_log
+}
+
+TableGroup monitoring {
+  monitoring.ref_office_btn
+  monitoring.activity_log
+  monitoring.building_maintenance
+  monitoring.building_maintenance_cek
+  monitoring.building_maintenance_import_item
+  monitoring.building_maintenance_import_job
+  monitoring.building_maintenance_location
+  monitoring.building_maintenance_location_plan
+  monitoring.building_maintenance_location_plan_images
+  monitoring.building_maintenance_maintainer
+  monitoring.complaint_cek
+  monitoring.complaint_feedback
+  monitoring.complaint_handling
+  monitoring.complaint_maintenance_plan
+  monitoring.complaint_maintenance_plan_image
+  monitoring.content_settings
+  monitoring.equipment
+  monitoring.equipment_incoming
+  monitoring.equipment_incoming_sub
+  monitoring.equipment_location_history
+  monitoring.equipment_status_audit
+  monitoring.file_backup
+  monitoring.fixed_asset
+  monitoring.ref_location
+  monitoring.inventory
+  monitoring.job_request
+  monitoring.letter_of_assignment
+  monitoring.letter_of_assignment_job_description
+  monitoring.licenses_and_certificates_management
+  monitoring.meter_reading
+  monitoring.official_report
+  monitoring.official_report_employee
+  monitoring.official_report_investigation
+  monitoring.official_report_investigation_file
+  monitoring.ref_apd_type
+  monitoring.ref_brand
+  monitoring.ref_building_classification
+  monitoring.ref_cities
+  monitoring.ref_condition
+  monitoring.ref_division
+  monitoring.ref_division_office
+  monitoring.ref_equipment_categories
+  monitoring.ref_floor
+  monitoring.ref_form_cek
+  monitoring.ref_frequency
+  monitoring.ref_inventaris_satuan
+  monitoring.ref_maintenance_categories
+  monitoring.ref_office_class
+  monitoring.ref_office_time
+  monitoring.ref_office_type
+  monitoring.ref_office_type_2
+  monitoring.ref_problem
+  monitoring.ref_problem_categories
+  monitoring.ref_provinces
+  monitoring.ref_sla_parameters
+  monitoring.ref_sub_categories_equipment
+  monitoring.ref_supplier
+  monitoring.ref_tipe_meter
+  monitoring.ref_type_equipment
+  monitoring.ref_types_licenses_and_certificates
+  monitoring.ref_types_meter_calculation
+  monitoring.st_category
+  monitoring.st_inspection
+  monitoring.st_inspection_line
+  monitoring.st_k3_item
+  monitoring.st_mandatory_tool
+  monitoring.st_receiving
+  monitoring.st_request
+  monitoring.st_request_item
+  monitoring.st_supply_item
+  monitoring.st_supply_item_equipment_type
+  monitoring.st_supply_stock_movement
+  monitoring.st_tool
+  monitoring.st_tool_unit
+  monitoring.submission_equipment
+  monitoring.submission_equipment_sub
+  monitoring.submission_report
+  monitoring.tmp_pegawai
+  monitoring.uploaded_file
+  monitoring.user_guide
+  monitoring.work_request_documents
+  monitoring.work_request_employees
+  monitoring.work_request_items
+  monitoring.work_request_schedule_members
+  monitoring.work_request_schedules
+  monitoring.work_requests
+}
+
+TableGroup olap {
+  olap.dim_office
+  olap.fact_asset_availability_monthly
+  olap.fact_complaint_monthly
+  olap.fact_maintenance_monthly
+  olap.fact_sla_complaint_monthly
+  olap.fact_sla_license_monthly
+  olap.fact_sla_maintenance_monthly
+  olap.pending_refresh
+}
+
+TableGroup olap_old {
+  olap_old.agg_dashboard_monthly
+  olap_old.dim_complaint_status
+  olap_old.dim_division
+  olap_old.dim_frequency
+  olap_old.dim_location
+  olap_old.dim_maintenance_status
+  olap_old.dim_office
+  olap_old.dim_time
+  olap_old.etl_batch_log
+  olap_old.etl_data_quality_log
+  olap_old.etl_error_log
+  olap_old.etl_queue
+  olap_old.fact_complaint
+  olap_old.fact_dashboard_daily
+  olap_old.fact_maintenance_plan
+}
+
+TableGroup public {
+  public.migration
+  public.queue
+  public.scheduler_log
+  public.scheduler_task
+  public.schema_migrations
+}
+
+// ---------- Foreign key yang dideklarasikan ----------
+Ref role_data_access_created_by_fkey: authorize.role_data_access.created_by > authorize."user".id
+Ref role_data_access_role_id_fkey: authorize.role_data_access.role_id > authorize.role.id
+Ref role_data_access_updated_by_fkey: authorize.role_data_access.updated_by > authorize."user".id
+Ref role_permission_conditions_rhp_id_fkey: authorize.role_permission_conditions.rhp_id > authorize.role_has_permissions.id [delete: cascade]
+Ref building_maintenance_ref_office_btn_fk: monitoring.building_maintenance.ref_office_id > monitoring.ref_office_btn.id
+Ref cities_province_id_fkey: monitoring.ref_cities.province_id > monitoring.ref_provinces.id
+Ref complaint_feedback_complaint_id_fkey: monitoring.complaint_feedback.complaint_id > monitoring.complaint_handling.id
+Ref complaint_feedback_plan_id_fkey: monitoring.complaint_feedback.plan_id > monitoring.complaint_maintenance_plan.id
+Ref complaint_handling_ref_floor_fk: monitoring.complaint_handling.floor_id > monitoring.ref_floor.id
+Ref complaint_handling_ref_location_fk: monitoring.complaint_handling.location_id > monitoring.ref_location.id
+Ref complaint_handling_ref_office_btn_fk: monitoring.complaint_handling.office_id > monitoring.ref_office_btn.id
+Ref fk_bm_import_item_job: monitoring.building_maintenance_import_item.job_id > monitoring.building_maintenance_import_job.id [delete: cascade]
+Ref fk_cities_created_by: monitoring.ref_cities.created_by > authorize."user".id [delete: set null, update: cascade]
+Ref fk_cities_updated_by: monitoring.ref_cities.updated_by > authorize."user".id [delete: set null, update: cascade]
+Ref fk_file_backup_user: monitoring.file_backup.backed_up_by > authorize."user".id
+Ref fk_investigation: monitoring.official_report_investigation_file.investigation_id > monitoring.official_report_investigation.id [delete: cascade]
+Ref fk_negotiated_by_employee: monitoring.work_request_items.negotiated_by_employee_id > authorize.employee.id [delete: set null]
+Ref fk_provinces_created_by: monitoring.ref_provinces.created_by > authorize."user".id [delete: set null, update: cascade]
+Ref fk_provinces_updated_by: monitoring.ref_provinces.updated_by > authorize."user".id [delete: set null, update: cascade]
+Ref fk_work_completion_report: monitoring.work_requests.work_completion_report_id > monitoring.official_report.id [delete: set null]
+Ref fk_work_request_checker: monitoring.work_requests.checker_employee_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_employees_employee: monitoring.work_request_employees.employee_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_employees_work_request: monitoring.work_request_employees.work_request_id > monitoring.work_requests.id [delete: cascade, update: cascade]
+Ref fk_work_request_estimator: monitoring.work_requests.estimator_employee_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_items_unit_measurement: monitoring.work_request_items.unit_of_measurement_id > monitoring.ref_inventaris_satuan.id [update: cascade]
+Ref fk_work_request_items_work_request: monitoring.work_request_items.work_request_id > monitoring.work_requests.id [update: cascade]
+Ref fk_work_request_official_report: monitoring.work_requests.official_report_id > monitoring.official_report.id [update: cascade]
+Ref fk_work_request_technician_approval: monitoring.work_requests.technician_approval_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_tenant_approval: monitoring.work_requests.tenant_approval_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_unit_head: monitoring.work_requests.unit_head_employee_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_unit_head_approval: monitoring.work_requests.unit_head_approval_id > authorize.employee.id [update: cascade]
+Ref fk_work_request_worker: monitoring.work_requests.worker_employee_id > authorize.employee.id [update: cascade]
+Ref official_report_employee_employee_id_fkey: monitoring.official_report_employee.employee_id > authorize.employee.id
+Ref official_report_employee_official_report_id_fkey: monitoring.official_report_employee.official_report_id > monitoring.official_report.id
+Ref ref_office_btn_ref_cities_fk: monitoring.ref_office_btn.ref_city_id > monitoring.ref_cities.id
+Ref ref_office_btn_ref_provinces_fk: monitoring.ref_office_btn.ref_province_id > monitoring.ref_provinces.id
+Ref st_inspection_line_inspection_id_fkey: monitoring.st_inspection_line.inspection_id > monitoring.st_inspection.id
+Ref st_request_item_request_id_fkey: monitoring.st_request_item.request_id > monitoring.st_request.id
+Ref st_supply_item_equipment_type_supply_item_id_fkey: monitoring.st_supply_item_equipment_type.supply_item_id > monitoring.st_supply_item.id
+Ref st_supply_stock_movement_supply_item_id_fkey: monitoring.st_supply_stock_movement.supply_item_id > monitoring.st_supply_item.id
+Ref st_tool_unit_tool_id_fkey: monitoring.st_tool_unit.tool_id > monitoring.st_tool.id
+Ref fact_asset_availability_monthly_office_key_fkey: olap.fact_asset_availability_monthly.office_key > olap.dim_office.office_key
+Ref fact_complaint_monthly_office_key_fkey: olap.fact_complaint_monthly.office_key > olap.dim_office.office_key
+Ref fact_maintenance_monthly_office_key_fkey: olap.fact_maintenance_monthly.office_key > olap.dim_office.office_key
+Ref fact_sla_complaint_monthly_office_key_fkey: olap.fact_sla_complaint_monthly.office_key > olap.dim_office.office_key
+Ref fact_sla_license_monthly_office_key_fkey: olap.fact_sla_license_monthly.office_key > olap.dim_office.office_key
+Ref fact_sla_maintenance_monthly_office_key_fkey: olap.fact_sla_maintenance_monthly.office_key > olap.dim_office.office_key
+Ref agg_dashboard_monthly_division_key_fkey: olap_old.agg_dashboard_monthly.division_key > olap_old.dim_division.division_key
+Ref agg_dashboard_monthly_office_key_fkey: olap_old.agg_dashboard_monthly.office_key > olap_old.dim_office.office_key
+Ref dim_location_office_key_fkey: olap_old.dim_location.office_key > olap_old.dim_office.office_key [delete: cascade, update: cascade]
+Ref etl_data_quality_log_batch_id_fkey: olap_old.etl_data_quality_log.batch_id > olap_old.etl_batch_log.batch_id
+Ref etl_error_log_batch_id_fkey: olap_old.etl_error_log.batch_id > olap_old.etl_batch_log.batch_id
+Ref fk_fact_complaint_date: olap_old.fact_complaint.complaint_date_key > olap_old.dim_time.time_key
+Ref fk_fact_complaint_division: olap_old.fact_complaint.division_key > olap_old.dim_division.division_key
+Ref fk_fact_complaint_handled_date: olap_old.fact_complaint.handled_date_key > olap_old.dim_time.time_key
+Ref fk_fact_complaint_location: olap_old.fact_complaint.location_key > olap_old.dim_location.location_key [delete: cascade, update: cascade]
+Ref fk_fact_complaint_office: olap_old.fact_complaint.office_key > olap_old.dim_office.office_key [delete: cascade, update: cascade]
+Ref fk_fact_complaint_resolved_date: olap_old.fact_complaint.resolved_date_key > olap_old.dim_time.time_key
+Ref fk_fact_complaint_status: olap_old.fact_complaint.status_key > olap_old.dim_complaint_status.status_key
+Ref fk_fact_dashboard_date: olap_old.fact_dashboard_daily.snapshot_date_key > olap_old.dim_time.time_key
+Ref fk_fact_dashboard_division: olap_old.fact_dashboard_daily.division_key > olap_old.dim_division.division_key
+Ref fk_fact_dashboard_office: olap_old.fact_dashboard_daily.office_key > olap_old.dim_office.office_key
+Ref fk_fact_maint_action_date: olap_old.fact_maintenance_plan.action_date_key > olap_old.dim_time.time_key
+Ref fk_fact_maint_division: olap_old.fact_maintenance_plan.division_key > olap_old.dim_division.division_key
+Ref fk_fact_maint_finish_date: olap_old.fact_maintenance_plan.finish_date_key > olap_old.dim_time.time_key
+Ref fk_fact_maint_frequency: olap_old.fact_maintenance_plan.frequency_key > olap_old.dim_frequency.frequency_key
+Ref fk_fact_maint_location: olap_old.fact_maintenance_plan.location_key > olap_old.dim_location.location_key [delete: cascade, update: cascade]
+Ref fk_fact_maint_office: olap_old.fact_maintenance_plan.office_key > olap_old.dim_office.office_key [delete: cascade, update: cascade]
+Ref fk_fact_maint_plan_date: olap_old.fact_maintenance_plan.plan_date_key > olap_old.dim_time.time_key
+Ref fk_fact_maint_status: olap_old.fact_maintenance_plan.status_key > olap_old.dim_maintenance_status.status_key
+Ref fk_scheduler_log_scheduler_task_id: public.scheduler_log.scheduler_task_id > public.scheduler_task.id [delete: cascade, update: cascade]
+
+// ---------- Relasi TEBAKAN (tidak ada constraint; verifikasi sebelum dipakai) ----------
+Ref: authorize.auth_assignment.user_id > authorize."user".id [color: #B26B00]
+Ref: authorize.employee.id_provinces > monitoring.ref_provinces.id [color: #B26B00]
+Ref: authorize.employee.supplier_id > monitoring.ref_supplier.id [color: #B26B00]
+Ref: authorize.employee.division_id > monitoring.ref_division.id [color: #B26B00]
+Ref: authorize.employee.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: authorize.employee_position.id_employee > authorize.employee.id [color: #B26B00]
+Ref: authorize.employee_position.id_division > monitoring.ref_division.id [color: #B26B00]
+Ref: authorize.employee_position.id_position > authorize.ref_position.id [color: #B26B00]
+Ref: authorize.role_has_permissions.permission_id > authorize.permissions.id [color: #B26B00]
+Ref: authorize.role_has_permissions.role_id > authorize.role.id [color: #B26B00]
+Ref: authorize.role_item.role_id > authorize.role.id [color: #B26B00]
+Ref: authorize."user".id_employee > authorize.employee.id [color: #B26B00]
+Ref: authorize."user".role_id > authorize.role.id [color: #B26B00]
+Ref: authorize.user_visit_log.user_id > authorize."user".id [color: #B26B00]
+Ref: monitoring.ref_office_btn.id_office_type > monitoring.ref_office_type.id [color: #B26B00]
+Ref: monitoring.ref_office_btn.id_office_class > monitoring.ref_office_class.id [color: #B26B00]
+Ref: monitoring.ref_office_btn.id_office_type_2 > monitoring.ref_office_type_2.id [color: #B26B00]
+Ref: monitoring.ref_office_btn.employee_id > authorize.employee.id [color: #B26B00]
+Ref: monitoring.activity_log.user_id > authorize."user".id [color: #B26B00]
+Ref: monitoring.activity_log.request_id > monitoring.st_request.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.building_maintenance_location_id > monitoring.building_maintenance_location.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.division_id > monitoring.ref_division.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.form_cek_id > monitoring.ref_form_cek.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.condition_id > monitoring.ref_condition.id [color: #B26B00]
+Ref: monitoring.building_maintenance_cek.building_maintenance_location_plan_id > monitoring.building_maintenance_location_plan.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location.building_maintenance_id > monitoring.building_maintenance.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location.equipment_categories_id > monitoring.ref_equipment_categories.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location_plan.building_maintenance_location_id > monitoring.building_maintenance_location.id [color: #B26B00]
+Ref: monitoring.building_maintenance_location_plan_images.building_maintenance_location_plan_id > monitoring.building_maintenance_location_plan.id [color: #B26B00]
+Ref: monitoring.building_maintenance_maintainer.building_maintenance_id > monitoring.building_maintenance.id [color: #B26B00]
+Ref: monitoring.building_maintenance_maintainer.employee_id > authorize.employee.id [color: #B26B00]
+Ref: monitoring.complaint_cek.division_id > monitoring.ref_division.id [color: #B26B00]
+Ref: monitoring.complaint_cek.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.complaint_cek.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.complaint_cek.form_cek_id > monitoring.ref_form_cek.id [color: #B26B00]
+Ref: monitoring.complaint_cek.condition_id > monitoring.ref_condition.id [color: #B26B00]
+Ref: monitoring.complaint_handling.equipment_category_id > monitoring.ref_equipment_categories.id [color: #B26B00]
+Ref: monitoring.complaint_handling.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.complaint_handling.problem_category_id > monitoring.ref_problem_categories.id [color: #B26B00]
+Ref: monitoring.complaint_handling.problem_id > monitoring.ref_problem.id [color: #B26B00]
+Ref: monitoring.complaint_handling.maintenance_category_id > monitoring.ref_maintenance_categories.id [color: #B26B00]
+Ref: monitoring.complaint_maintenance_plan_image.complaint_maintenance_plan_id > monitoring.complaint_maintenance_plan.id [color: #B26B00]
+Ref: monitoring.equipment.supplier_id > monitoring.ref_supplier.id [color: #B26B00]
+Ref: monitoring.equipment.id_division_office > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.equipment.employee_id > authorize.employee.id [color: #B26B00]
+Ref: monitoring.equipment_incoming.supplier_id > monitoring.ref_supplier.id [color: #B26B00]
+Ref: monitoring.equipment_incoming_sub.equipment_incoming_id > monitoring.equipment_incoming.id [color: #B26B00]
+Ref: monitoring.equipment_incoming_sub.inventaris_satuan_id > monitoring.ref_inventaris_satuan.id [color: #B26B00]
+Ref: monitoring.equipment_location_history.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.equipment_location_history.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.equipment_status_audit.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.fixed_asset.supplier_id > monitoring.ref_supplier.id [color: #B26B00]
+Ref: monitoring.fixed_asset.id_division_office > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.fixed_asset.employee_id > authorize.employee.id [color: #B26B00]
+Ref: monitoring.ref_location.id_floor > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.ref_location.id_division_office > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.job_request.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.job_request.equipment_category_id > monitoring.ref_equipment_categories.id [color: #B26B00]
+Ref: monitoring.job_request.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.job_request.problem_category_id > monitoring.ref_problem_categories.id [color: #B26B00]
+Ref: monitoring.job_request.problem_id > monitoring.ref_problem.id [color: #B26B00]
+Ref: monitoring.job_request.maintenance_category_id > monitoring.ref_maintenance_categories.id [color: #B26B00]
+Ref: monitoring.job_request.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.letter_of_assignment.building_maintenance_location_id > monitoring.building_maintenance_location.id [color: #B26B00]
+Ref: monitoring.letter_of_assignment_job_description.letter_of_assignment_id > monitoring.letter_of_assignment.id [color: #B26B00]
+Ref: monitoring.meter_reading.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.meter_reading.tipe_meter_id > monitoring.ref_tipe_meter.id [color: #B26B00]
+Ref: monitoring.meter_reading.equipment_id > monitoring.equipment.id [color: #B26B00]
+Ref: monitoring.official_report_investigation.official_report_id > monitoring.official_report.id [color: #B26B00]
+Ref: monitoring.ref_condition.maintenance_categories_id > monitoring.ref_maintenance_categories.id [color: #B26B00]
+Ref: monitoring.ref_condition.sub_categories_equipment_id > monitoring.ref_sub_categories_equipment.id [color: #B26B00]
+Ref: monitoring.ref_condition.type_equipment_id > monitoring.ref_type_equipment.id [color: #B26B00]
+Ref: monitoring.ref_division_office.id_floor > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.ref_form_cek.maintenance_category_id > monitoring.ref_maintenance_categories.id [color: #B26B00]
+Ref: monitoring.ref_form_cek.division_id > monitoring.ref_division.id [color: #B26B00]
+Ref: monitoring.ref_form_cek.sub_categories_equipment_id > monitoring.ref_sub_categories_equipment.id [color: #B26B00]
+Ref: monitoring.ref_form_cek.type_equipment_id > monitoring.ref_type_equipment.id [color: #B26B00]
+Ref: monitoring.ref_maintenance_categories.id_division > monitoring.ref_division.id [color: #B26B00]
+Ref: monitoring.ref_problem.problem_category_id > monitoring.ref_problem_categories.id [color: #B26B00]
+Ref: monitoring.ref_problem_categories.id_division > monitoring.ref_division.id [color: #B26B00]
+Ref: monitoring.ref_sla_parameters.maintenance_category_id > monitoring.ref_maintenance_categories.id [color: #B26B00]
+Ref: monitoring.ref_sub_categories_equipment.equipment_category_id > monitoring.ref_equipment_categories.id [color: #B26B00]
+Ref: monitoring.ref_tipe_meter.type_equipment_id > monitoring.ref_type_equipment.id [color: #B26B00]
+Ref: monitoring.ref_type_equipment.maintenance_categories_id > monitoring.ref_maintenance_categories.id [color: #B26B00]
+Ref: monitoring.st_inspection.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.st_k3_item.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.st_k3_item.apd_type_id > monitoring.ref_apd_type.id [color: #B26B00]
+Ref: monitoring.st_k3_item.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.st_k3_item.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.st_mandatory_tool.category_id > monitoring.st_category.id [color: #B26B00]
+Ref: monitoring.st_receiving.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.st_receiving.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.st_request.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.st_request.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.st_request.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.st_supply_item.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.st_supply_item_equipment_type.type_equipment_id > monitoring.ref_type_equipment.id [color: #B26B00]
+Ref: monitoring.st_supply_stock_movement.supplier_id > monitoring.ref_supplier.id [color: #B26B00]
+Ref: monitoring.st_tool.category_id > monitoring.st_category.id [color: #B26B00]
+Ref: monitoring.st_tool.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: monitoring.st_tool.brand_id > monitoring.ref_brand.id [color: #B26B00]
+Ref: monitoring.st_tool.mandatory_tool_id > monitoring.st_mandatory_tool.id [color: #B26B00]
+Ref: monitoring.st_tool_unit.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: monitoring.st_tool_unit.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.submission_equipment.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: monitoring.submission_equipment_sub.submission_equipment_id > monitoring.submission_equipment.id [color: #B26B00]
+Ref: monitoring.submission_equipment_sub.inventaris_satuan_id > monitoring.ref_inventaris_satuan.id [color: #B26B00]
+Ref: monitoring.work_request_documents.work_request_id > monitoring.work_requests.id [color: #B26B00]
+Ref: monitoring.work_request_schedule_members.position_id > authorize.ref_position.id [color: #B26B00]
+Ref: monitoring.work_request_schedule_members.employee_id > authorize.employee.id [color: #B26B00]
+Ref: monitoring.work_request_schedules.work_request_id > monitoring.work_requests.id [color: #B26B00]
+Ref: monitoring.work_request_schedules.location_id > monitoring.ref_location.id [color: #B26B00]
+Ref: olap.dim_office.office_type_id > monitoring.ref_office_type.id [color: #B26B00]
+Ref: olap.dim_office.office_class_id > monitoring.ref_office_class.id [color: #B26B00]
+Ref: olap.dim_office.province_id > monitoring.ref_provinces.id [color: #B26B00]
+Ref: olap.dim_office.city_id > monitoring.ref_cities.id [color: #B26B00]
+Ref: olap_old.dim_location.floor_id > monitoring.ref_floor.id [color: #B26B00]
+Ref: olap_old.dim_location.division_office_id > monitoring.ref_division_office.id [color: #B26B00]
+Ref: olap_old.dim_office.office_type_id > monitoring.ref_office_type.id [color: #B26B00]
+Ref: olap_old.dim_office.office_class_id > monitoring.ref_office_class.id [color: #B26B00]
+Ref: olap_old.dim_office.province_id > monitoring.ref_provinces.id [color: #B26B00]
+Ref: olap_old.dim_office.city_id > monitoring.ref_cities.id [color: #B26B00]
+Ref: olap_old.etl_queue.queue_id > public.queue.id [color: #B26B00]
+Ref: olap_old.fact_complaint.problem_category_id > monitoring.ref_problem_categories.id [color: #B26B00]
+Ref: olap_old.fact_complaint.problem_id > monitoring.ref_problem.id [color: #B26B00]
