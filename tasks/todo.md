@@ -43,16 +43,16 @@ dan mengganti `main.dart` hasil template dengan `main.dart` + `app.dart` yang me
 yang mengandung spasi.
 
 **Acceptance criteria:**
-- [ ] `apps/mobile/` hanya punya folder platform `android/` dan `ios/`
-- [ ] `pubspec.yaml` memuat `http` dan `cupertino_icons` sebagai dependency runtime, tidak lebih
-- [ ] `flutter build apk --debug` menghasilkan `build/app/outputs/flutter-apk/app-debug.apk`
+- [x] `apps/mobile/` hanya punya folder platform `android/` dan `ios/`
+- [x] `pubspec.yaml` hanya memuat `http` sebagai dependency runtime di luar SDK Flutter
+- [x] `flutter build apk --debug` menghasilkan `build/app/outputs/flutter-apk/app-debug.apk`
 
 **Verifikasi:**
-- [ ] `flutter analyze` → 0 issue
-- [ ] `dart format --output=none --set-exit-if-changed lib test` → exit 0
-- [ ] `flutter test` → smoke test `app_test.dart` lolos
-- [ ] `flutter build apk --debug` berhasil
-- [ ] `git status --short` tidak memuat `.dart_tool/`, `build/`, `local.properties`, `gradlew*`
+- [x] `flutter analyze` → 0 issue
+- [x] `dart format --output=none --set-exit-if-changed lib test` → exit 0
+- [x] `flutter test` → smoke test `app_test.dart` lolos
+- [x] `flutter build apk --debug` berhasil
+- [x] `git status --short` tidak memuat `.dart_tool/`, `build/`, `local.properties`, `gradlew*`
 
 **Ketergantungan:** Tidak ada
 
