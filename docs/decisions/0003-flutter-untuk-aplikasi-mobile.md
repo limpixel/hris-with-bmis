@@ -31,8 +31,8 @@ yang tidak ikut dijalankan oleh `pnpm lint` dan `pnpm test`.
 Aplikasi memanggil API langsung, tidak lewat proxy. Aplikasi native tidak terkena CORS, jadi API
 tidak perlu diubah. Klien HTTP mobile mengikuti perilaku `apps/web/src/http/client.ts`: validasi
 respons di batas sistem, bentuk error yang sama, dan kode error klien yang sama (`CLIENT_TIMEOUT`,
-`CLIENT_NETWORK`, `CLIENT_UNEXPECTED_RESPONSE`). Rincian cakupan awalnya ada di
-[tasks/plan.md](../../tasks/plan.md).
+`CLIENT_NETWORK`, `CLIENT_UNEXPECTED_RESPONSE`). Cakupan awalnya satu layar Status sistem yang
+membaca `GET /api/readyz`.
 
 ## Alternatif yang Dipertimbangkan
 
@@ -82,7 +82,7 @@ Yang menjadi lebih sulit:
   mobile ikut hijau.
 
 Yang harus dikerjakan:
-- Scaffold `apps/mobile` sesuai [tasks/plan.md](../../tasks/plan.md).
+- Scaffold `apps/mobile` dengan layar Status sistem sebagai jalur ujung ke ujung pertama.
 - Sebelum endpoint bisnis pertama dipakai mobile: putuskan cara membangkitkan klien Dart dari
   `openapi.yaml`, atau cara lain memeriksa kesesuaian kontrak.
 - Tinjau ulang [ADR-0002](0002-versi-api-di-path.md). Aplikasi mobile yang sudah terpasang tidak
