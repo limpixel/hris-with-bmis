@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/database"
 )
 
 // migratedAPI serves the real router against a migrated scratch database and
-// returns a function that runs SQL on that database, so tests can flip flags.
-func migratedAPI(t *testing.T) (*httptest.Server, func(sql string, args ...any)) {
+// returns a pool to that database, so tests can flip flags and check rows.
+func migratedAPI(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	live := liveTarget(t)
 	live.postgres = migratedPostgres(t)
@@ -25,17 +26,18 @@ func migratedAPI(t *testing.T) (*httptest.Server, func(sql string, args ...any))
 		t.Fatalf("create postgres pool: %v", err)
 	}
 	t.Cleanup(db.Close)
-	exec := func(sql string, args ...any) {
-		t.Helper()
-		if _, err := db.Exec(t.Context(), sql, args...); err != nil {
-			t.Fatalf("exec %q: %v", sql, err)
-		}
+	return srv, db
+}
+
+func mustExec(t *testing.T, db *pgxpool.Pool, sql string) {
+	t.Helper()
+	if _, err := db.Exec(t.Context(), sql); err != nil {
+		t.Fatalf("exec %q: %v", sql, err)
 	}
-	return srv, exec
 }
 
 func TestFeatureFlags(t *testing.T) {
-	srv, exec := migratedAPI(t)
+	srv, db := migratedAPI(t)
 
 	steps := []struct {
 		name     string
@@ -66,7 +68,7 @@ func TestFeatureFlags(t *testing.T) {
 	// The steps share one database and build on each other, so they run in order.
 	for _, step := range steps {
 		if step.change != "" {
-			exec(step.change)
+			mustExec(t, db, step.change)
 		}
 		got := get(t, srv, "/api/v1/feature-flags")
 
