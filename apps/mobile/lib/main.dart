@@ -1,7 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 
 void main() {
-  runApp(const App());
+  final AppConfig config;
+  try {
+    config = AppConfig.fromEnvironment(isRelease: kReleaseMode);
+  } on ConfigException catch (error) {
+    runApp(ConfigErrorApp(message: error.message));
+    return;
+  }
+  runApp(App(config: config));
 }

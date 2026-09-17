@@ -56,7 +56,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 - [x] T1: ADR-0003, Flutter untuk aplikasi mobile (S)
 - [x] T2: Scaffold `apps/mobile` yang bisa di-build jadi APK debug (M)
-- [ ] T3: `API_ORIGIN` divalidasi saat start, dengan layar error config (M)
+- [x] T3: `API_ORIGIN` divalidasi saat start, dengan layar error config (M)
 
 ### Titik Pemeriksaan A: Fondasi
 

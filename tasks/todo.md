@@ -74,15 +74,17 @@ tidak valid, dan `App` kalau valid. `config/dev.example.json` di-commit, `config
 di-ignore.
 
 **Acceptance criteria:**
-- [ ] Ditolak: kosong, bukan URL absolut, skema selain http/https, ada path/query/trailing slash,
+- [x] Ditolak: kosong, bukan URL absolut, skema selain http/https, ada path/query/trailing slash,
       `http` saat `isRelease: true`
-- [ ] Diterima: `http://10.0.2.2:8080` saat debug, `https://hris.example` saat release
+- [x] Diterima: `http://10.0.2.2:8080` saat debug, `https://hris.example` saat release
 - [ ] `flutter run` tanpa `--dart-define-from-file` menampilkan layar error config, bukan crash
 
 **Verifikasi:**
-- [ ] `flutter test test/core/config/` lolos
-- [ ] `flutter analyze` → 0 issue
+- [x] `flutter test test/core/config/` lolos
+- [x] `flutter analyze` → 0 issue
 - [ ] Pemeriksaan manual: `flutter run` di emulator tanpa config → layar error `API_ORIGIN`
+      — **tertunda:** belum ada emulator Android (system image belum terunduh). Layar error
+      tercakup widget test `config error screen names the invalid setting`.
 
 **Ketergantungan:** T2
 
