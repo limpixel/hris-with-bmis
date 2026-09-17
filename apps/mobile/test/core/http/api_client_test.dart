@@ -79,6 +79,26 @@ void main() {
     expect(sent.headers['Accept'], 'application/json');
   });
 
+  test('posts the body as JSON and decodes the response like getJson', () async {
+    late http.Request sent;
+    final client = ApiClient(
+      httpClient: MockClient((request) async {
+        sent = request;
+        return jsonResponse({'status': 'ok'}, 201);
+      }),
+      origin: origin,
+    );
+
+    final result = await client.postJson('/v1/things', {'name': 'a'}, decodeStatus);
+
+    expect(result, isA<ApiSuccess<String>>().having((success) => success.data, 'data', 'ok'));
+    expect(sent.method, 'POST');
+    expect(sent.url, Uri.parse('http://10.0.2.2:8080/api/v1/things'));
+    expect(sent.headers['Accept'], 'application/json');
+    expect(sent.headers['Content-Type'], startsWith('application/json'));
+    expect(jsonDecode(sent.body), {'name': 'a'});
+  });
+
   group('failures', () {
     test(
       'maps an error envelope to ApiFailure with the API code, details, and request ID',

@@ -58,6 +58,98 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /v1/feature-flags:
+    get:
+      operationId: listFeatureFlags
+      summary: Report which features are enabled
+      description: >
+        Clients read this only to hide menus of disabled features. The API
+        still enforces every flag: a request to a disabled feature gets 404
+        with `error.code` `FEATURE_DISABLED`.
+      tags: [feature-flags]
+      responses:
+        "200":
+          description: State of every flag the API knows about
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+        "503":
+          description: >
+            The flags could not be read. `error.code` is
+            `DEPENDENCY_UNAVAILABLE`; clients treat every flag as disabled.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /v1/bug-reports:
+    post:
+      operationId: createBugReport
+      summary: Report a bug in the system
+      description: >
+        Gated by the `bug_report` feature flag. The endpoint is anonymous and
+        has no rate limit yet, so the flag stays disabled outside development.
+        It does not accept an Idempotency-Key: a retried request may store a
+        duplicate report, which is accepted for bug reports.
+      tags: [bug-reports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBugReportRequest"
+      responses:
+        "201":
+          description: The report was stored
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BugReport"
+        "400":
+          description: >
+            `error.code` is `INVALID_BODY` when the body is not one JSON object
+            with string fields, or `VALIDATION_FAILED` when a field breaks a
+            rule. Each entry in `error.details` names the field (`title`,
+            `description`, or `platform`) and its `code`: `REQUIRED`,
+            `TOO_SHORT`, `TOO_LONG`, or `INVALID`.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: The `bug_report` flag is disabled. `error.code` is `FEATURE_DISABLED`.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: >
+            The database is unavailable. `error.code` is
+            `DEPENDENCY_UNAVAILABLE`.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
 components:
   headers:
     RequestId:
@@ -87,6 +179,62 @@ components:
           additionalProperties:
             type: string
             const: ok
+
+    FeatureFlags:
+      type: object
+      required: [flags]
+      properties:
+        flags:
+          type: object
+          description: >
+            One boolean per flag the API knows about. A new flag is added as a
+            new property, so clients must ignore properties they do not know.
+          required: [bug_report]
+          properties:
+            bug_report:
+              type: boolean
+              description: Bug report form, backed by POST /v1/bug-reports.
+
+    CreateBugReportRequest:
+      type: object
+      required: [title, description, platform]
+      properties:
+        title:
+          type: string
+          description: >
+            5 to 120 characters after surrounding whitespace is trimmed.
+            Lengths count characters, not bytes.
+          minLength: 5
+          maxLength: 120
+        description:
+          type: string
+          description: 10 to 5000 characters after surrounding whitespace is trimmed.
+          minLength: 10
+          maxLength: 5000
+        platform:
+          type: string
+          description: Set by the client app, not typed by the user.
+          enum: [web, mobile]
+
+    BugReport:
+      type: object
+      required: [id, title, description, platform, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: Stored with surrounding whitespace trimmed.
+        description:
+          type: string
+          description: Stored with surrounding whitespace trimmed.
+        platform:
+          type: string
+          enum: [web, mobile]
+        created_at:
+          type: string
+          format: date-time
 
     ErrorEnvelope:
       type: object

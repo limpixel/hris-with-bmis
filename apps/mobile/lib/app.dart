@@ -3,6 +3,9 @@ import 'package:http/http.dart' as http;
 
 import 'core/config/app_config.dart';
 import 'core/http/api_client.dart';
+import 'features/bug_report/data/create_bug_report.dart';
+import 'features/bug_report/presentation/bug_report_screen.dart';
+import 'features/feature_flags/data/fetch_feature_flags.dart';
 import 'features/system_status/data/fetch_readiness.dart';
 import 'features/system_status/presentation/system_status_screen.dart';
 
@@ -19,7 +22,18 @@ class App extends StatelessWidget {
     return MaterialApp(
       title: 'HRIS',
       theme: _theme,
-      home: SystemStatusScreen(fetchReadiness: () => fetchReadiness(_apiClient)),
+      home: SystemStatusScreen(
+        fetchReadiness: () => fetchReadiness(_apiClient),
+        fetchFeatureFlags: () => fetchFeatureFlags(_apiClient),
+        openBugReport: (context) => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => BugReportScreen(
+              createBugReport: ({required title, required description}) =>
+                  createBugReport(_apiClient, title: title, description: description),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -3,11 +3,22 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hris_mobile/core/http/api_result.dart';
+import 'package:hris_mobile/features/feature_flags/domain/feature_flags.dart';
 import 'package:hris_mobile/features/system_status/domain/readiness.dart';
 import 'package:hris_mobile/features/system_status/presentation/system_status_screen.dart';
 
-Widget screenWith(Future<Readiness> Function() fetchReadiness) {
-  return MaterialApp(home: SystemStatusScreen(fetchReadiness: fetchReadiness));
+Widget screenWith(
+  Future<Readiness> Function() fetchReadiness, {
+  Future<FeatureFlags> Function()? fetchFeatureFlags,
+  void Function(BuildContext context)? openBugReport,
+}) {
+  return MaterialApp(
+    home: SystemStatusScreen(
+      fetchReadiness: fetchReadiness,
+      fetchFeatureFlags: fetchFeatureFlags ?? () async => FeatureFlags.allOff,
+      openBugReport: openBugReport ?? (_) {},
+    ),
+  );
 }
 
 void main() {
@@ -123,5 +134,64 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Semua layanan berjalan'), findsOneWidget);
+  });
+
+  group('bug report button', () {
+    testWidgets('opens the bug report form while its flag is enabled', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        screenWith(
+          () async => const Ready(['postgres']),
+          fetchFeatureFlags: () async => const FeatureFlags(bugReport: true),
+          openBugReport: (_) => opened++,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Laporkan bug'));
+
+      expect(opened, 1);
+    });
+
+    testWidgets('is hidden while its flag is disabled', (tester) async {
+      await tester.pumpWidget(screenWith(() async => const Ready(['postgres'])));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Laporkan bug'), findsNothing);
+    });
+
+    testWidgets('is hidden when the flags response breaks the contract', (tester) async {
+      await tester.pumpWidget(
+        screenWith(
+          () async => const Ready(['postgres']),
+          fetchFeatureFlags: () async => throw ApiContractError(
+            path: '/v1/feature-flags',
+            requestId: null,
+            cause: const FormatException('bad body'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Laporkan bug'), findsNothing);
+      expect(find.text('Semua layanan berjalan'), findsOneWidget);
+    });
+
+    testWidgets('appears after pulling down once the flag is switched on', (tester) async {
+      final flags = [const FeatureFlags(bugReport: false), const FeatureFlags(bugReport: true)];
+      await tester.pumpWidget(
+        screenWith(
+          () async => const Ready(['postgres']),
+          fetchFeatureFlags: () async => flags.removeAt(0),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Laporkan bug'), findsNothing);
+
+      await tester.fling(find.text('Semua layanan berjalan'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Laporkan bug'), findsOneWidget);
+    });
   });
 }

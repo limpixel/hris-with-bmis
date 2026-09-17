@@ -15,6 +15,8 @@ service-account*.json
 # Database dumps & local data (data pegawai tidak boleh masuk repo)
 # ---------------------------------------------------------------
 *.sql
+# Schema migrations are code, not data.
+!apps/api/migrations/*.sql
 *.sql.gz
 *.dump
 *.bak
