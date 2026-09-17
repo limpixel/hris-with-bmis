@@ -122,6 +122,7 @@ $RECYCLE.BIN/
 # AI tooling (local only)
 # ---------------------------------------------------------------
 .claude/settings.local.json
+/CLAUDE.md
 
 # ---------------------------------------------------------------
 # Specs (local only, never committed)
