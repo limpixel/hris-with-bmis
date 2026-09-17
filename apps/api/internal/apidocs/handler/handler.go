@@ -10,7 +10,7 @@ import (
 )
 
 // SpecPath is where the OpenAPI document is served.
-const SpecPath = "/api/openapi.yaml"
+const SpecPath = "/api/v1/openapi.yaml"
 
 // The build is pinned and checked with subresource integrity: an unpinned CDN
 // URL would run whatever version is published next, on the same origin as the

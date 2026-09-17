@@ -21,7 +21,7 @@ func TestPage(t *testing.T) {
 	t.Parallel()
 
 	rec := httptest.NewRecorder()
-	newHandler().Page(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/docs", nil))
+	newHandler().Page(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/docs", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -42,8 +42,8 @@ func TestPage(t *testing.T) {
 	t.Run("points scalar at the served spec", func(t *testing.T) {
 		t.Parallel()
 
-		if !strings.Contains(body, "url: '/api/openapi.yaml'") {
-			t.Errorf("body does not load /api/openapi.yaml:\n%s", body)
+		if !strings.Contains(body, "url: '/api/v1/openapi.yaml'") {
+			t.Errorf("body does not load /api/v1/openapi.yaml:\n%s", body)
 		}
 	})
 
@@ -69,7 +69,7 @@ func TestSpec(t *testing.T) {
 	t.Parallel()
 
 	rec := httptest.NewRecorder()
-	newHandler().Spec(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/openapi.yaml", nil))
+	newHandler().Spec(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/openapi.yaml", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)

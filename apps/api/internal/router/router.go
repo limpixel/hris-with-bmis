@@ -21,7 +21,7 @@ import (
 
 const maxRequestBody = 1 << 20
 
-// New returns the API handler. apiDocs adds the Scalar reference at /api/docs.
+// New returns the API handler. apiDocs adds the Scalar reference at /api/v1/docs.
 func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger, apiDocs bool) http.Handler {
 	rs := httpapi.NewResponder(logger)
 	healthHandler := healthhandler.NewHandler(map[string]healthhandler.Check{

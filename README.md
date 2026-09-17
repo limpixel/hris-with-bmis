@@ -17,7 +17,7 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 │   │   │   ├── migrate/    menjalankan dan memeriksa migration (goose)
 │   │   │   ├── httpapi/    error envelope, middleware, server
 │   │   │   ├── health/     /api/healthz, /api/readyz (handler, dto, route)
-│   │   │   ├── apidocs/    /api/docs (Scalar) dan /api/openapi.yaml (handler, route)
+│   │   │   ├── apidocs/    /api/v1/docs (Scalar) dan /api/v1/openapi.yaml (handler, route)
 │   │   │   └── router/     susunan route + middleware
 │   │   └── tests/integration/   test dengan PostgreSQL dan Redis sungguhan
 │   └── web/          Vue 3 + Vite + TypeScript, Pinia, TanStack Query, Zod
@@ -71,7 +71,7 @@ hapus volumenya (`docker compose down -v` — seluruh data lokal hilang) untuk m
 
 Buka http://localhost:5173. Halaman status menampilkan apakah API, PostgreSQL, dan Redis bisa dihubungi.
 
-Dokumentasi API ([Scalar](https://scalar.com)) ada di http://localhost:5173/api/docs, dibuat dari
+Dokumentasi API ([Scalar](https://scalar.com)) ada di http://localhost:5173/api/v1/docs, dibuat dari
 `apps/api/openapi.yaml` yang tertanam di binary — restart API setelah mengubah spec. Halaman ini aktif
 secara bawaan hanya saat `APP_ENV=development`; atur `API_DOCS_ENABLED=true|false` untuk menimpanya.
 Fitur Scalar yang mengirim spec ke scalar.com (AI agent, Generate MCP, font CDN, telemetri) dimatikan.

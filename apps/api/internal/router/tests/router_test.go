@@ -20,10 +20,12 @@ func TestAPIDocs(t *testing.T) {
 		path       string
 		wantStatus int
 	}{
-		{name: "serves the reference page when enabled", enabled: true, path: "/api/docs", wantStatus: http.StatusOK},
-		{name: "serves the spec when enabled", enabled: true, path: "/api/openapi.yaml", wantStatus: http.StatusOK},
-		{name: "hides the reference page when disabled", enabled: false, path: "/api/docs", wantStatus: http.StatusNotFound},
-		{name: "hides the spec when disabled", enabled: false, path: "/api/openapi.yaml", wantStatus: http.StatusNotFound},
+		{name: "serves the reference page when enabled", enabled: true, path: "/api/v1/docs", wantStatus: http.StatusOK},
+		{name: "serves the spec when enabled", enabled: true, path: "/api/v1/openapi.yaml", wantStatus: http.StatusOK},
+		{name: "hides the reference page when disabled", enabled: false, path: "/api/v1/docs", wantStatus: http.StatusNotFound},
+		{name: "hides the spec when disabled", enabled: false, path: "/api/v1/openapi.yaml", wantStatus: http.StatusNotFound},
+		{name: "keeps health probes outside the version prefix", enabled: false, path: "/api/healthz", wantStatus: http.StatusOK},
+		{name: "does not version health probes", enabled: false, path: "/api/v1/healthz", wantStatus: http.StatusNotFound},
 	}
 
 	for _, tt := range tests {
@@ -46,13 +48,13 @@ func TestAPIDocs(t *testing.T) {
 
 		srv := httptest.NewServer(router.New(nil, nil, slog.New(slog.DiscardHandler), true))
 		t.Cleanup(srv.Close)
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/openapi.yaml", nil)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/v1/openapi.yaml", nil)
 		if err != nil {
 			t.Fatalf("build request: %v", err)
 		}
 		res, err := srv.Client().Do(req)
 		if err != nil {
-			t.Fatalf("GET /api/openapi.yaml: %v", err)
+			t.Fatalf("GET /api/v1/openapi.yaml: %v", err)
 		}
 		defer func() {
 			if err := res.Body.Close(); err != nil {

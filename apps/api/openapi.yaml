@@ -6,6 +6,10 @@ info:
     Source of truth for the web ↔ API contract. After editing, run
     `pnpm gen:api` to regenerate apps/web/src/http/schema.gen.ts, and change
     the Go handlers in the same merge request.
+
+    Versioned endpoints are written as /v1/... paths; breaking changes go to
+    a new version. Health probes stay unversioned. See
+    docs/decisions/0002-versi-api-di-path.md.
 servers:
   - url: /api
 
