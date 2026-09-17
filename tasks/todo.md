@@ -1,6 +1,6 @@
 # Todo: Kerangka Aplikasi Mobile HRIS
 
-Spec: [SPEC.md](../docs/spec/SPEC.md) · Rencana: [plan.md](plan.md) · Branch: `feat/mobile-scaffold` dari
+Spec: [SPEC.md](../spec/SPEC.md) · Rencana: [plan.md](plan.md) · Branch: `feat/mobile-scaffold` dari
 `origin/development`
 
 Setiap tugas juga harus lolos Definition of Done bagian Kebenaran dan Mutu. Perintah `flutter` dan
