@@ -201,13 +201,13 @@ jadi `CLIENT_UNEXPECTED_RESPONSE`. Timeout jadi `CLIENT_TIMEOUT` dengan status `
 jadi `CLIENT_NETWORK` dengan status `0`. Body respons tidak pernah ditulis ke log.
 
 **Acceptance criteria:**
-- [ ] Kasus wajib 3 (503 + envelope) dan 4 (502 + HTML, request ID dari header) punya test
-- [ ] Kasus wajib 5 (timeout, dengan timeout test beberapa milidetik) punya test
-- [ ] Kasus wajib 6 (`SocketException` dan `ClientException`) punya test
+- [x] Kasus wajib 3 (503 + envelope) dan 4 (502 + HTML, request ID dari header) punya test
+- [x] Kasus wajib 5 (timeout, dengan timeout test beberapa milidetik) punya test
+- [x] Kasus wajib 6 (`SocketException` dan `ClientException`) punya test
 
 **Verifikasi:**
-- [ ] `flutter test test/core/http/` lolos, termasuk test T4
-- [ ] `flutter analyze` → 0 issue
+- [x] `flutter test test/core/http/` lolos, termasuk test T4
+- [x] `flutter analyze` → 0 issue
 
 **Ketergantungan:** T4. Bisa paralel dengan T5.
 
