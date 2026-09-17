@@ -38,6 +38,20 @@ Feature flag berupa saklar on/off per fitur, disimpan di tabel `feature_flags` (
 - **Klien hanya menyembunyikan menu** berdasarkan `GET /api/v1/feature-flags`, dan menganggap
   semua flag mati kalau respons gagal atau tidak sesuai kontrak.
 - **Diubah lewat SQL** oleh engineer sampai ada layar admin dengan autentikasi dan otorisasi.
+- **Satu flag = satu keputusan on/off**, dengan nama yang mengikuti cakupannya:
+  - seluruh modul: `<modul>` (`bug_report`);
+  - satu fungsi atau tombol di dalam modul: `<modul>_<fitur>` (`leave_bulk_approve`);
+  - kemampuan yang dipakai beberapa modul dan harus mati bersamaan: `<kemampuan>` (`pdf_export`).
+- **Fitur bernama sama di beberapa modul mendapat flag sendiri-sendiri** dengan awalan modul
+  (`leave_export_pdf`, `payroll_export_pdf`). Satu flag tanpa awalan hanya dipakai kalau
+  kemampuannya memang harus dimatikan serentak di semua modul.
+- **Gerbang untuk satu fitur** dipasang di route fitur itu saja. Kalau fitur hanya mengubah perilaku
+  endpoint yang sudah ada, `router.New` mengoper fungsi pembaca flag ke service modulnya. Saat flag
+  mati atau tidak terbaca, service memakai perilaku lama, bukan menggagalkan endpoint.
+- **Flag bertumpuk berlaku sebagai "dan"**: route dibungkus kedua gerbang, dan klien memeriksa kedua
+  flag. Tidak ada pewarisan otomatis antar-flag.
+- **Tabel "Daftar flag" di README adalah daftar resmi**, berisi cakupan, modul, dan apa yang
+  digerbangi tiap flag. Flag baru tidak di-merge tanpa baris di tabel itu.
 
 ## Alternatif yang Dipertimbangkan
 
@@ -66,6 +80,20 @@ Feature flag berupa saklar on/off per fitur, disimpan di tabel `feature_flags` (
 - Ditolak karena: menyembunyikan menu di klien bukan pengaman, dan tiga sumber flag pasti berbeda
   isinya.
 
+### Kolom `module` terpisah di tabel, atau key bertitik (`leave.export_pdf`)
+- Kelebihan: modul dan fitur terbaca tanpa menebak dari garis bawah.
+- Kekurangan: klien menerima flag sebagai properti JSON; properti bertitik merepotkan di TypeScript
+  dan Dart, dan dengan kolom terpisah key tidak lagi unik tanpa pasangan modulnya.
+- Ditolak karena: tabel "Daftar flag" di README sudah menjawab modul mana yang digerbangi, tanpa
+  mengubah kontrak atau skema.
+
+### Hierarki flag (flag fitur otomatis mati kalau flag modulnya mati)
+- Kelebihan: satu saklar modul mematikan semua fitur di dalamnya.
+- Kekurangan: keadaan sebuah fitur bergantung pada flag lain yang tidak terlihat di route; mencari
+  alasan tombol tidak muncul berarti menelusuri rantai induk.
+- Ditolak karena: menumpuk gerbang secara eksplisit di `router.New` memberi hasil yang sama untuk
+  kasus yang membutuhkannya, dan terbaca langsung di satu tempat.
+
 ### Cache di memori API dengan TTL
 - Kelebihan: menghemat satu query per permintaan.
 - Kekurangan: flag yang dimatikan tetap aktif sampai TTL habis, dengan waktu berbeda di tiap instance.
@@ -80,11 +108,17 @@ Yang menjadi lebih mudah:
 Yang menjadi lebih sulit:
 - Setiap permintaan ke route yang digerbangi menambah satu query. Kalau PostgreSQL tidak tersedia,
   fitur yang digerbangi ikut tidak tersedia.
-- Menambah flag menyentuh empat tempat: `domain.Known`, schema `FeatureFlags` di `openapi.yaml`,
-  satu migration, dan klien yang menampilkan menunya.
+- Menambah flag menyentuh lima tempat: `domain.Known`, schema `FeatureFlags` di `openapi.yaml`,
+  satu migration, klien yang menampilkan menunya, dan tabel "Daftar flag" di README.
 - Menghapus flag dari schema `FeatureFlags` merusak kontrak `v1` (field wajib hilang); flag yang
   sudah selesai dibiarkan menyala di schema sampai versi mayor berikutnya, atau kodenya dibiarkan
   melapor `true`.
+- Garis bawah dipakai sebagai pemisah kata sekaligus pemisah modul, jadi `bug_report` bisa dibaca
+  sebagai modul `bug` dengan fitur `report`. Nama flag tidak bisa dipahami tanpa tabel di README, dan
+  tabel itu hanya benar selama review menjaganya.
+- Flag untuk satu fitur menambah dua jalur (menyala dan mati) yang masing-masing harus punya test.
+  Flag tidak dipasang di setiap tombol, hanya pada fitur yang perlu di-deploy mati atau perlu bisa
+  dimatikan cepat.
 - Siapa pun yang punya akses tulis ke database bisa mengubah flag, dan perubahannya hanya tercatat
   di `updated_at`, tanpa pelaku.
 
@@ -97,6 +131,8 @@ Penyimpangan yang disengaja untuk modul contoh pelaporan bug:
   Tim membacanya langsung dari tabel `bug_reports`.
 
 ## Pemicu Peninjauan Ulang
+- Tabel "Daftar flag" di README sering tidak sinkron dengan `domain.Known`, atau nama flag mulai
+  tertukar dalam review: pertimbangkan pemeriksaan otomatis atau pemisah modul yang eksplisit.
 - Autentikasi selesai: flag perlu diubah dari layar admin dengan otorisasi dan audit siapa yang
   mengubahnya, dan kebijakan `bug_report` di staging/production diputuskan ulang.
 - Dibutuhkan rollout bertahap (per peran, per unit kerja, atau per persentase pegawai).

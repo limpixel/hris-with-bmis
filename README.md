@@ -183,19 +183,49 @@ Menyalakan atau mematikan flag berlaku seketika di semua instance API, tanpa res
 menampilkan menunya setelah halaman dimuat ulang atau layar ditarik ke bawah.
 
 ```bash
-docker compose exec postgres psql -U hris -d hris   -c "UPDATE feature_flags SET enabled = true, updated_at = now() WHERE key = 'bug_report';"
+docker compose exec postgres psql -U hris -d hris -c "UPDATE feature_flags SET enabled = true, updated_at = now() WHERE key = 'bug_report';"
 ```
 
-| Flag | Fitur | Catatan |
-| ---- | ----- | ------- |
-| `bug_report` | Form "Laporkan bug" di web (`/bug-report`) dan mobile (tombol di layar Status sistem), `POST /api/v1/bug-reports` | Endpoint anonim tanpa rate limit dan tanpa `Idempotency-Key`. **Jangan nyalakan di staging atau production** sebelum autentikasi ada. Laporan dibaca dari tabel `bug_reports`. |
+### Nama dan cakupan
 
-Menambah flag baru:
+Satu flag = satu keputusan on/off. Nama flag mengikuti cakupannya:
 
-1. `pnpm db:new seed_<nama>_flag`, isi dengan `INSERT INTO feature_flags (key, description) VALUES (...)`.
+| Cakupan | Nama | Contoh |
+| ------- | ---- | ------ |
+| Seluruh modul | `<modul>` | `bug_report`, `leave` |
+| Satu fitur (fungsi atau tombol) di dalam modul | `<modul>_<fitur>` | `leave_bulk_approve` |
+| Kemampuan yang dipakai beberapa modul dan harus mati bersamaan | `<kemampuan>` | `pdf_export` |
+
+- **Fitur bernama sama di dua modul** diberi dua flag dengan awalan modul
+  (`leave_export_pdf`, `payroll_export_pdf`), supaya satu bisa dimatikan tanpa mengganggu yang lain.
+  Satu flag tanpa awalan hanya dipakai kalau keduanya memang harus menyala dan mati bersamaan.
+- **Flag bertumpuk** (kemampuan lintas modul dan saklar per modul) berlaku sebagai "dan": bungkus
+  route dengan kedua gerbang, dan di klien periksa kedua flag. Pakai hanya kalau perlu, karena setiap
+  lapis menggandakan kombinasi keadaan yang harus diuji.
+- Garis bawah dipakai sebagai pemisah kata sekaligus pemisah modul, jadi nama flag tidak bisa dibaca
+  tanpa tabel di bawah. **Setiap flag baru wajib didaftarkan di tabel ini**, dan reviewer
+  memeriksanya.
+
+### Daftar flag
+
+| Flag | Cakupan | Modul | Yang digerbangi | Catatan |
+| ---- | ------- | ----- | --------------- | ------- |
+| `bug_report` | Seluruh modul | `bugreport` | Form "Laporkan bug" di web (`/bug-report`) dan mobile (tombol di layar Status sistem), `POST /api/v1/bug-reports` | Endpoint anonim tanpa rate limit dan tanpa `Idempotency-Key`. **Jangan nyalakan di staging atau production** sebelum autentikasi ada. Laporan dibaca dari tabel `bug_reports`. |
+
+### Menambah flag
+
+1. Pilih nama sesuai tabel "Nama dan cakupan", lalu daftarkan di tabel "Daftar flag".
+2. `pnpm db:new seed_<nama>_flag`, isi dengan `INSERT INTO feature_flags (key, description) VALUES (...)`.
    Flag selalu masuk dalam keadaan mati.
-2. Tambahkan konstanta ke `apps/api/internal/featureflag/domain` dan ke `Known()`.
-3. Tambahkan properti boolean ke schema `FeatureFlags` di `apps/api/openapi.yaml`, lalu `pnpm gen:api`.
-4. Di `router.New`, bungkus route modulnya dengan `gate.Require(featureflagdomain.<Nama>)`.
-5. Web: tambahkan ke `featureFlagsSchema` di `src/features/feature-flags/api/fetchFeatureFlags.ts`, lalu
-   `useFeatureFlag('<nama>')`. Mobile: tambahkan field ke `FeatureFlags` dan decoder-nya.
+3. Tambahkan konstanta ke `apps/api/internal/featureflag/domain` dan ke `Known()`.
+4. Tambahkan properti boolean ke schema `FeatureFlags` di `apps/api/openapi.yaml`, lalu `pnpm gen:api`.
+5. Pasang gerbangnya di `router.New`:
+   - Seluruh modul, atau fitur yang punya endpoint sendiri: bungkus route-nya dengan
+     `gate.Require(featureflagdomain.<Nama>)`. Untuk satu fitur, bungkus hanya route fitur itu.
+   - Fitur yang mengubah perilaku endpoint yang sudah ada: oper
+     `func(ctx context.Context) (bool, error) { return flags.Enabled(ctx, featureflagdomain.<Nama>) }`
+     ke service modulnya, dan pakai perilaku lama kalau flag mati atau tidak terbaca. Respons tidak
+     boleh berubah secara merusak; data tambahan masuk sebagai field opsional di `openapi.yaml`.
+6. Web: tambahkan ke `featureFlagsSchema` di `src/features/feature-flags/api/fetchFeatureFlags.ts`, lalu
+   `useFeatureFlag('<nama>')` untuk menyembunyikan menu atau tombolnya. Mobile: tambahkan field ke
+   `FeatureFlags` dan decoder-nya.
