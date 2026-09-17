@@ -1,6 +1,6 @@
 # Rencana Implementasi: Kerangka Aplikasi Mobile HRIS
 
-Sumber: [SPEC.md](../SPEC.md). Status: **disetujui.**
+Sumber: [SPEC.md](../docs/specs/SPEC.md). Status: **disetujui.**
 
 ## Ikhtisar
 
@@ -126,7 +126,7 @@ benar-benar sudah jalan.
 
 ## Keputusan dan Pertanyaan Terbuka
 
-Sudah diputuskan (lihat [SPEC.md](../SPEC.md#keputusan-yang-sudah-diambil)): `--org id.co.nusatekno`,
+Sudah diputuskan (lihat [SPEC.md](../docs/specs/SPEC.md#keputusan-yang-sudah-diambil)): `--org id.co.nusatekno`,
 skrip `*:mobile` tidak ikut agregat, dan branch `feat/mobile-scaffold` dari `origin/development`.
 
 Pertanyaan yang masih terbuka tidak memblokir rencana ini:

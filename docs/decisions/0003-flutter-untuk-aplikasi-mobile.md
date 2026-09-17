@@ -32,7 +32,7 @@ Aplikasi memanggil API langsung, tidak lewat proxy. Aplikasi native tidak terken
 tidak perlu diubah. Klien HTTP mobile mengikuti perilaku `apps/web/src/http/client.ts`: validasi
 respons di batas sistem, bentuk error yang sama, dan kode error klien yang sama (`CLIENT_TIMEOUT`,
 `CLIENT_NETWORK`, `CLIENT_UNEXPECTED_RESPONSE`). Rincian cakupan awalnya ada di
-[SPEC.md](../../SPEC.md).
+[tasks/plan.md](../../tasks/plan.md).
 
 ## Alternatif yang Dipertimbangkan
 
