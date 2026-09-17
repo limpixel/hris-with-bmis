@@ -134,6 +134,9 @@ go -C apps/api test -coverpkg=./internal/... ./...
 ## Konvensi
 
 - **Kontrak dulu.** Endpoint baru ditulis di `apps/api/openapi.yaml`, lalu `pnpm gen:api`. Spec, handler Go, dan klien web berubah di merge request yang sama.
+- **Versi di path.** Endpoint bisnis didaftarkan di `/api/v1/...` dan ditulis sebagai `/v1/...` di spec;
+  perubahan yang merusak kompatibilitas masuk ke versi berikutnya. Probe `/api/healthz` dan
+  `/api/readyz` tetap tanpa versi. Alasannya ada di [ADR-0002](docs/decisions/0002-versi-api-di-path.md).
 - **Bentuk error seragam.** Semua error API berbentuk `{"error": {"code", "message", "details", "request_id"}}`. Klien boleh bercabang berdasarkan `code`, tidak berdasarkan `message`.
 - **Request ID.** Setiap respons membawa header `X-Request-ID` yang sama dengan field `request_id` di log server.
 - **Frontend per fitur.** Kode baru masuk ke `src/features/<fitur>/`. Data dari server lewat TanStack Query; Pinia hanya untuk state yang dipakai lintas halaman.
