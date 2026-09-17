@@ -77,14 +77,14 @@ di-ignore.
 - [x] Ditolak: kosong, bukan URL absolut, skema selain http/https, ada path/query/trailing slash,
       `http` saat `isRelease: true`
 - [x] Diterima: `http://10.0.2.2:8080` saat debug, `https://hris.example` saat release
-- [ ] `flutter run` tanpa `--dart-define-from-file` menampilkan layar error config, bukan crash
+- [x] `flutter run` tanpa `--dart-define-from-file` menampilkan layar error config, bukan crash
 
 **Verifikasi:**
 - [x] `flutter test test/core/config/` lolos
 - [x] `flutter analyze` → 0 issue
-- [ ] Pemeriksaan manual: `flutter run` di emulator tanpa config → layar error `API_ORIGIN`
-      — **tertunda:** belum ada emulator Android (system image belum terunduh). Layar error
-      tercakup widget test `config error screen names the invalid setting`.
+- [x] Pemeriksaan manual: `flutter run` di emulator tanpa config → layar error `API_ORIGIN`
+      — emulator `hris_pixel_api36` (Android 16): "Konfigurasi aplikasi tidak valid" /
+      "API_ORIGIN is not set", tanpa crash.
 
 **Ketergantungan:** T2
 
@@ -152,6 +152,8 @@ layar ini. HTTP tanpa TLS diizinkan hanya di build debug Android.
 - [x] `usesCleartextTraffic` hanya ada di `android/app/src/debug/AndroidManifest.xml`, tidak di
       manifest `main`
 - [ ] Emulator dengan `config/dev.json` → layar menampilkan `postgres` dan `redis` dari API lokal
+      — **sebagian:** terbukti terhadap stub `/api/readyz` di `localhost:8080` (emulator →
+      `10.0.2.2`, HTTP debug). API Go belum dijalankan karena `.env` belum disiapkan.
 
 **Verifikasi:**
 - [x] `flutter test` lolos
@@ -240,8 +242,12 @@ fetcher lagi.
 - [x] `flutter analyze` → 0 issue
 - [ ] Pemeriksaan manual: `docker compose stop redis` → tidak siap (`redis`); `docker compose start
       redis` → **Periksa ulang** → siap; hentikan API → tidak terjangkau
-      — **tertunda:** belum ada emulator Android. Semua kondisi tercakup widget test dengan fetcher
-      palsu, dan klien HTTP diuji dengan `MockClient`.
+      — **sebagian, di emulator:** port 8080 kosong → "API tidak dapat dihubungi"; stub 503
+      `DEPENDENCY_UNAVAILABLE` → **Periksa ulang** → "redis: tidak tersedia" + ID permintaan; stub
+      200 → tarik-untuk-muat-ulang → "Semua layanan berjalan". Belum dengan API Go dan Docker.
+      Sekali teramati layar berhenti menggambar setelah tarik-untuk-muat-ulang (stub sudah
+      menjawab 200, spinner tidak bergerak lebih dari 1 menit); tidak terulang dalam 3 percobaan
+      berikutnya, penyebab belum diketahui.
 
 **Ketergantungan:** T5, T6
 
