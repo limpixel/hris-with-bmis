@@ -1,5 +1,5 @@
-// Package health serves the liveness and readiness probes.
-package health
+// Package handler serves the liveness and readiness probes.
+package handler
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/dto"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
 )
 
@@ -34,19 +35,10 @@ func NewHandler(checks map[string]Check, rs *httpapi.Responder, logger *slog.Log
 	}
 }
 
-type livenessResponse struct {
-	Status string `json:"status"`
-}
-
-type readinessResponse struct {
-	Status string            `json:"status"`
-	Checks map[string]string `json:"checks"`
-}
-
 // Live reports that the process is up. It deliberately checks no dependency:
 // a Redis outage should stop traffic, not restart the process.
 func (h *Handler) Live(w http.ResponseWriter, r *http.Request) {
-	h.rs.JSON(w, r, http.StatusOK, livenessResponse{Status: "ok"})
+	h.rs.JSON(w, r, http.StatusOK, dto.LivenessResponse{Status: "ok"})
 }
 
 // Ready reports whether every dependency is reachable.
@@ -69,5 +61,5 @@ func (h *Handler) Ready(w http.ResponseWriter, r *http.Request) {
 		h.rs.Error(w, r, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", "Service is not ready", failed...)
 		return
 	}
-	h.rs.JSON(w, r, http.StatusOK, readinessResponse{Status: "ok", Checks: passed})
+	h.rs.JSON(w, r, http.StatusOK, dto.ReadinessResponse{Status: "ok", Checks: passed})
 }

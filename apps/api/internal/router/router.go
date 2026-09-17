@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health"
+	healthhandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/handler"
+	healthroute "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/route"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
 )
 
@@ -20,14 +21,13 @@ const maxRequestBody = 1 << 20
 // New returns the API handler.
 func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger) http.Handler {
 	rs := httpapi.NewResponder(logger)
-	healthHandler := health.NewHandler(map[string]health.Check{
+	healthHandler := healthhandler.NewHandler(map[string]healthhandler.Check{
 		"postgres": db.Ping,
 		"redis":    func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
 	}, rs, logger)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/healthz", healthHandler.Live)
-	mux.HandleFunc("GET /api/readyz", healthHandler.Ready)
+	healthroute.Register(mux, healthHandler)
 	mux.HandleFunc("/", rs.NotFound)
 
 	return httpapi.Chain(mux,

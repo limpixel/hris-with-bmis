@@ -15,7 +15,7 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 │   │   │   ├── database/   koneksi PostgreSQL (pgx)
 │   │   │   ├── migrate/    menjalankan dan memeriksa migration (goose)
 │   │   │   ├── httpapi/    error envelope, middleware, server
-│   │   │   ├── health/     /api/healthz, /api/readyz
+│   │   │   ├── health/     /api/healthz, /api/readyz (handler, dto, route)
 │   │   │   └── router/     susunan route + middleware
 │   │   └── tests/integration/   test dengan PostgreSQL dan Redis sungguhan
 │   └── web/          Vue 3 + Vite + TypeScript, Pinia, TanStack Query, Zod
@@ -25,6 +25,10 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 │       └── tests/e2e/      Playwright: browser → web → API → PostgreSQL/Redis
 └── docker-compose.yml
 ```
+
+Setiap fitur backend punya folder sendiri di `apps/api/internal/<modul>/` dengan subfolder
+`domain`, `dto`, `handler`, `service`, `repository`, dan `route` — hanya yang dipakai. Aturan
+dan alasannya ada di [ADR-0001](docs/decisions/0001-struktur-modul-backend.md).
 
 ## Prasyarat
 
