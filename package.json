@@ -8,6 +8,7 @@
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "dev:api": "go -C apps/api run ./cmd/api",
+    "dev:mobile": "cd apps/mobile && flutter run --dart-define-from-file=config/dev.json",
     "infra:up": "docker compose up -d --wait redis postgres",
     "infra:down": "docker compose down",
     "db:migrate": "go -C apps/api run ./cmd/migrate up",
@@ -17,11 +18,14 @@
     "lint": "pnpm lint:web && pnpm lint:api",
     "lint:web": "pnpm --filter web lint",
     "lint:api": "cd apps/api && golangci-lint run ./...",
+    "lint:mobile": "cd apps/mobile && flutter analyze && dart format --output=none --set-exit-if-changed lib test",
     "test": "pnpm test:web && pnpm test:api",
     "test:web": "pnpm --filter web test",
     "test:api": "go -C apps/api test ./...",
+    "test:mobile": "cd apps/mobile && flutter test",
     "test:integration": "go -C apps/api test -count=1 -tags=integration ./tests/integration/",
     "test:e2e": "pnpm --filter web test:e2e",
-    "build": "pnpm --filter web build && go -C apps/api build -o bin/api ./cmd/api"
+    "build": "pnpm --filter web build && go -C apps/api build -o bin/api ./cmd/api",
+    "build:mobile": "cd apps/mobile && flutter build apk --debug --dart-define-from-file=config/dev.json"
   }
 }

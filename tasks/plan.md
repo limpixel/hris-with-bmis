@@ -90,7 +90,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 ### Fase 4: Integrasi ke monorepo
 
 - [x] T8: iOS mengizinkan HTTP ke jaringan lokal di debug (XS)
-- [ ] T9: Skrip `*:mobile` di `package.json` root dan `.editorconfig` untuk Dart (XS)
+- [x] T9: Skrip `*:mobile` di `package.json` root dan `.editorconfig` untuk Dart (XS)
 - [ ] T10: README root dan `apps/mobile/README.md` (S)
 
 ### Titik Pemeriksaan D: Selesai

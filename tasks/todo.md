@@ -295,15 +295,15 @@ fetcher lagi.
 seperti di spec, tanpa mengubah `lint` dan `test` agregat. Menambahkan `dart` ke grup `indent_size = 2` / `max_line_length = 100` di `.editorconfig`.
 
 **Acceptance criteria:**
-- [ ] `pnpm lint:mobile` dan `pnpm test:mobile` berjalan dari root di Windows
-- [ ] `pnpm build:mobile` menghasilkan APK debug
-- [ ] Skrip lain di `package.json` tidak berubah
+- [x] `pnpm lint:mobile` dan `pnpm test:mobile` berjalan dari root di Windows
+- [x] `pnpm build:mobile` menghasilkan APK debug
+- [x] Skrip lain di `package.json` tidak berubah
 
 **Verifikasi:**
-- [ ] `pnpm lint:mobile` → exit 0
-- [ ] `pnpm test:mobile` → exit 0
-- [ ] `pnpm build:mobile` → exit 0
-- [ ] `git diff package.json` hanya menambah empat baris
+- [x] `pnpm lint:mobile` → exit 0
+- [x] `pnpm test:mobile` → exit 0
+- [x] `pnpm build:mobile` → exit 0
+- [x] `git diff package.json` hanya menambah empat baris (ditambah koma di baris `build` yang sebelumnya terakhir)
 
 **Ketergantungan:** T2 (lebih bermakna setelah T7)
 
