@@ -82,3 +82,18 @@ func valueOr(v, fallback string) string {
 	}
 	return v
 }
+
+// MigrationConfig is the validated configuration for the migrate command,
+// which needs only the database.
+type MigrationConfig struct {
+	DatabaseURL string
+}
+
+// LoadMigration builds a MigrationConfig from getenv.
+func LoadMigration(getenv func(string) string) (MigrationConfig, error) {
+	cfg := MigrationConfig{DatabaseURL: getenv("DATABASE_URL")}
+	if cfg.DatabaseURL == "" {
+		return MigrationConfig{}, errors.New("load config: DATABASE_URL is required")
+	}
+	return cfg, nil
+}

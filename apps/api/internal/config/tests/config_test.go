@@ -10,6 +10,33 @@ import (
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/config"
 )
 
+func TestLoadMigration(t *testing.T) {
+	t.Parallel()
+
+	t.Run("reads the database url", func(t *testing.T) {
+		t.Parallel()
+
+		got, err := config.LoadMigration(func(key string) string {
+			return map[string]string{"DATABASE_URL": "postgres://hris@localhost:5432/hris"}[key]
+		})
+		if err != nil {
+			t.Fatalf("LoadMigration() unexpected error: %v", err)
+		}
+		if diff := cmp.Diff(config.MigrationConfig{DatabaseURL: "postgres://hris@localhost:5432/hris"}, got); diff != "" {
+			t.Errorf("LoadMigration() mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("does not require redis", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := config.LoadMigration(func(string) string { return "" })
+		if err == nil || !strings.Contains(err.Error(), "DATABASE_URL is required") {
+			t.Errorf("LoadMigration() error = %v, want DATABASE_URL is required", err)
+		}
+	})
+}
+
 func TestLoad(t *testing.T) {
 	t.Parallel()
 

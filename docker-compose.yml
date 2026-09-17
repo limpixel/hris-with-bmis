@@ -41,6 +41,17 @@ services:
 
   # The services below run the whole stack in containers:
   #   docker compose --profile full up --build
+  # Runs pending migrations once, before the API starts.
+  migrate:
+    profiles: [full]
+    build: ./apps/api
+    entrypoint: ["/migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-hris}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-hris}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     profiles: [full]
     build: ./apps/api
@@ -55,6 +66,8 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   web:
     profiles: [full]

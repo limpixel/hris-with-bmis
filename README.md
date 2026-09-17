@@ -7,10 +7,13 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 ├── apps/
 │   ├── api/          Go 1.25 — net/http, pgx, go-redis, slog
 │   │   ├── openapi.yaml    kontrak API — sumber kebenaran web ↔ api
-│   │   ├── cmd/api/        entrypoint
+│   │   ├── cmd/api/        entrypoint API
+│   │   ├── cmd/migrate/    menjalankan migration skema
+│   │   ├── migrations/     berkas SQL migration (lihat README di dalamnya)
 │   │   ├── internal/
 │   │   │   ├── config/     env → Config tervalidasi
-│   │   │   ├── database/   connection pool PostgreSQL (pgx)
+│   │   │   ├── database/   koneksi PostgreSQL (pgx)
+│   │   │   ├── migrate/    menjalankan dan memeriksa migration (goose)
 │   │   │   ├── httpapi/    error envelope, middleware, server
 │   │   │   ├── health/     /api/healthz, /api/readyz
 │   │   │   └── router/     susunan route + middleware
@@ -25,7 +28,7 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 
 ## Prasyarat
 
-- Go 1.25+
+- Go 1.25.7+ (versi lebih lama akan mengunduh toolchain 1.25.7 otomatis)
 - Node.js 24 (atau 22.18+) dan pnpm 10 (`corepack enable`)
 - Docker (untuk PostgreSQL dan Redis)
 - golangci-lint v2 (untuk `pnpm lint:api`)
@@ -37,9 +40,10 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env
 
-# 2. Pasang dependency, nyalakan PostgreSQL dan Redis
+# 2. Pasang dependency, nyalakan PostgreSQL dan Redis, lalu terapkan migration
 pnpm install
 pnpm infra:up
+pnpm db:migrate
 
 # 3. Jalankan API dan web di dua terminal
 pnpm dev:api     # http://localhost:8080
@@ -79,6 +83,9 @@ docker compose --profile full up --build
 | `pnpm test:e2e`   | Build web, lalu E2E test Playwright                        |
 | `pnpm lint`       | oxlint + ESLint untuk web, golangci-lint untuk API         |
 | `pnpm build`      | Build web ke `apps/web/dist`, API ke `apps/api/bin/api`    |
+| `pnpm db:migrate` | Menerapkan migration yang belum jalan (butuh `apps/api/.env`) |
+| `pnpm db:status`  | Daftar migration dan statusnya                             |
+| `pnpm db:new <nama>` | Membuat berkas migration kosong, nama dalam snake_case  |
 | `pnpm gen:api`    | Generate ulang tipe TypeScript dari `apps/api/openapi.yaml` |
 
 ## Testing
@@ -92,6 +99,10 @@ docker compose --profile full up --build
 
 Integration dan E2E membaca `REDIS_PASSWORD`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `POSTGRES_USER`,
 dan `POSTGRES_DB` dari `.env` di root, sama dengan yang dipakai docker compose.
+
+Test migration membuat database sementara (`hris_test_*`) dan menghapusnya setelah selesai, jadi
+database development tidak tersentuh.
+
 Sebelum E2E pertama kali, pasang browser-nya:
 
 ```bash
@@ -115,6 +126,9 @@ go -C apps/api test -coverpkg=./internal/... ./...
 - **Bentuk error seragam.** Semua error API berbentuk `{"error": {"code", "message", "details", "request_id"}}`. Klien boleh bercabang berdasarkan `code`, tidak berdasarkan `message`.
 - **Request ID.** Setiap respons membawa header `X-Request-ID` yang sama dengan field `request_id` di log server.
 - **Frontend per fitur.** Kode baru masuk ke `src/features/<fitur>/`. Data dari server lewat TanStack Query; Pinia hanya untuk state yang dipakai lintas halaman.
+- **Skema lewat migration.** Tabel dan kolom hanya berubah lewat berkas di `apps/api/migrations/`,
+  maju saja, dan tidak diedit setelah di-merge. Aturan lengkapnya ada di
+  [apps/api/migrations/README.md](apps/api/migrations/README.md).
 - **Database.** SQL eksplisit lewat `pgx`, selalu berparameter, tanpa ORM. Setiap koneksi
   mendapat `statement_timeout` 30 detik dan `idle_in_transaction_session_timeout` 60 detik,
   kecuali `DATABASE_URL` menentukan sendiri. `DATABASE_URL` berisi password, jadi jangan pernah di-log.

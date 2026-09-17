@@ -63,16 +63,34 @@ func TestNewPool(t *testing.T) {
 	}
 }
 
-func TestNewPoolRejectsInvalidURLWithoutLeakingIt(t *testing.T) {
+func TestRejectsInvalidURLWithoutLeakingIt(t *testing.T) {
 	t.Parallel()
 
 	secret := "leak-canary"
-	_, err := database.NewPool("postgres://hris:"+secret+"@localhost:notaport/hris", 1)
-
-	if err == nil {
-		t.Fatal("NewPool() error = nil, want error")
+	url := "postgres://hris:" + secret + "@localhost:notaport/hris"
+	openers := map[string]func() error{
+		"NewPool": func() error {
+			_, err := database.NewPool(url, 1)
+			return err
+		},
+		"OpenForMigrations": func() error {
+			_, err := database.OpenForMigrations(url)
+			return err
+		},
 	}
-	if strings.Contains(err.Error(), secret) {
-		t.Errorf("NewPool() error %q contains the password", err)
+
+	for name, open := range openers {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			err := open()
+
+			if err == nil {
+				t.Fatalf("%s() error = nil, want error", name)
+			}
+			if strings.Contains(err.Error(), secret) {
+				t.Errorf("%s() error %q contains the password", name, err)
+			}
+		})
 	}
 }
