@@ -49,20 +49,47 @@ type RequestOptions = {
   timeoutMs?: number
 }
 
-export async function getJson<T>(
+export function getJson<T>(
   path: string,
   schema: z.ZodType<T>,
   options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return requestJson('GET', path, undefined, schema, options)
+}
+
+/** Sends `body` as JSON. Results and errors are handled exactly as in `getJson`. */
+export function postJson<T>(
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return requestJson('POST', path, body, schema, options)
+}
+
+async function requestJson<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+  options: RequestOptions,
 ): Promise<ApiResult<T>> {
   const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
 
   let response: Response
   try {
-    response = await fetch(`${env.VITE_API_ORIGIN}/api${path}`, {
-      headers: { Accept: 'application/json' },
-      signal,
-    })
+    response = await fetch(
+      `${env.VITE_API_ORIGIN}/api${path}`,
+      method === 'GET'
+        ? { method, headers: { Accept: 'application/json' }, signal }
+        : {
+            method,
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal,
+          },
+    )
   } catch (cause: unknown) {
     // A caller-initiated abort is a cancellation, not a failure; rethrow so
     // the query library can discard it.
@@ -77,15 +104,15 @@ export async function getJson<T>(
   }
 
   const requestId = response.headers.get('X-Request-ID')
-  const body = await readJson(response)
+  const responseBody = await readJson(response)
 
   if (response.ok) {
-    const parsed = schema.safeParse(body)
+    const parsed = schema.safeParse(responseBody)
     if (!parsed.success) throw new ApiContractError(path, requestId, parsed.error.issues)
     return { ok: true, data: parsed.data }
   }
 
-  const parsed = errorEnvelopeSchema.safeParse(body)
+  const parsed = errorEnvelopeSchema.safeParse(responseBody)
   if (!parsed.success) {
     // Proxies and gateways answer with their own bodies when the API is down.
     return failure({
