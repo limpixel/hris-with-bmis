@@ -60,10 +60,10 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan A: Fondasi
 
-- [ ] `flutter analyze` 0 issue, cek format lolos, `flutter test` lolos
-- [ ] `flutter build apk --debug` berhasil di path repo yang mengandung spasi
-- [ ] `flutter run` tanpa config menampilkan layar error `API_ORIGIN` di emulator
-- [ ] Ditinjau bersama Anda sebelum lanjut
+- [x] `flutter analyze` 0 issue, cek format lolos, `flutter test` lolos
+- [x] `flutter build apk --debug` berhasil di path repo yang mengandung spasi
+- [ ] `flutter run` tanpa config menampilkan layar error `API_ORIGIN` di emulator — **tertunda: belum ada emulator Android**
+- [x] Diganti satu persetujuan di awal `/build auto`
 
 ### Fase 2: Jalur siap, ujung ke ujung
 
@@ -72,9 +72,9 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan B: Irisan ujung ke ujung
 
-- [ ] Emulator → `http://10.0.2.2:8080/api/readyz` → layar menampilkan `postgres` dan `redis`
-- [ ] Semua test lolos
-- [ ] Ditinjau bersama Anda sebelum lanjut
+- [ ] Emulator → `http://10.0.2.2:8080/api/readyz` → layar menampilkan `postgres` dan `redis` — **tertunda: belum ada emulator Android**
+- [x] Semua test lolos
+- [x] Diganti satu persetujuan di awal `/build auto`
 
 ### Fase 3: Jalur gagal
 
@@ -83,9 +83,9 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan C: Perilaku lengkap
 
-- [ ] Kriteria keberhasilan 5 di spec lolos: Redis mati, API mati, lalu pulih lewat **Periksa ulang**
-- [ ] Semua kasus wajib di Strategi Pengujian punya test
-- [ ] Ditinjau bersama Anda sebelum lanjut
+- [ ] Kriteria keberhasilan 5 di spec lolos: Redis mati, API mati, lalu pulih lewat **Periksa ulang** — **tertunda: belum ada emulator Android**
+- [x] Semua kasus wajib di Strategi Pengujian punya test
+- [x] Diganti satu persetujuan di awal `/build auto`
 
 ### Fase 4: Integrasi ke monorepo
 
@@ -95,11 +95,11 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan D: Selesai
 
-- [ ] Kriteria keberhasilan 1–9 di spec terpenuhi, dengan iOS dicatat belum diverifikasi
-- [ ] `git diff --stat origin/development` tidak menyentuh `apps/api/`, `apps/web/`,
+- [ ] Kriteria keberhasilan 1–9 di spec terpenuhi, dengan iOS dicatat belum diverifikasi — 1–4, 7, dan 9 terpenuhi. 5, 6, dan bukti 8 tertunda karena belum ada emulator Android
+- [x] `git diff --stat origin/development` tidak menyentuh `apps/api/`, `apps/web/`,
       `pnpm-workspace.yaml`, atau `docker-compose.yml`
-- [ ] Definition of Done: tidak ada kode mati atau `print` debug, tidak ada log body respons
-- [ ] Siap ditinjau sebagai merge request ke `development`
+- [x] Definition of Done: tidak ada kode mati atau `print` debug, tidak ada log body respons
+- [x] Siap ditinjau sebagai merge request ke `development`
 
 ## Peluang Paralelisasi
 
