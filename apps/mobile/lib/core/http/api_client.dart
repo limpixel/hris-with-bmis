@@ -22,14 +22,31 @@ final class ApiClient {
   ///
   /// Returns [ApiFailure] for every failure the UI should show. Throws [ApiContractError] when a
   /// 2xx body does not match the contract, because that is a server bug.
-  Future<ApiResult<T>> getJson<T>(String path, JsonDecoder<T> decode) async {
+  Future<ApiResult<T>> getJson<T>(String path, JsonDecoder<T> decode) => _send('GET', path, decode);
+
+  /// Sends `POST <origin>/api<path>` with [body] encoded as JSON. Results and errors are handled
+  /// exactly as in [getJson].
+  Future<ApiResult<T>> postJson<T>(String path, Object? body, JsonDecoder<T> decode) =>
+      _send('POST', path, decode, body: jsonEncode(body));
+
+  Future<ApiResult<T>> _send<T>(
+    String method,
+    String path,
+    JsonDecoder<T> decode, {
+    String? body,
+  }) async {
     final abort = Completer<void>();
     final timer = Timer(_timeout, abort.complete);
     final request = http.AbortableRequest(
-      'GET',
+      method,
       Uri.parse('$_origin/api$path'),
       abortTrigger: abort.future,
     )..headers['Accept'] = 'application/json';
+    if (body != null) {
+      request
+        ..headers['Content-Type'] = 'application/json'
+        ..body = body;
+    }
 
     final http.Response response;
     try {

@@ -3,12 +3,22 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 
 import '../../../core/http/api_result.dart';
+import '../../feature_flags/domain/feature_flags.dart';
 import '../domain/readiness.dart';
 
 class SystemStatusScreen extends StatefulWidget {
-  const SystemStatusScreen({super.key, required this.fetchReadiness});
+  const SystemStatusScreen({
+    super.key,
+    required this.fetchReadiness,
+    required this.fetchFeatureFlags,
+    required this.openBugReport,
+  });
 
   final Future<Readiness> Function() fetchReadiness;
+  final Future<FeatureFlags> Function() fetchFeatureFlags;
+
+  /// Only offered while the bug_report flag is on.
+  final void Function(BuildContext context) openBugReport;
 
   @override
   State<SystemStatusScreen> createState() => _SystemStatusScreenState();
@@ -19,6 +29,7 @@ class _SystemStatusScreenState extends State<SystemStatusScreen> {
   Readiness? _readiness;
   bool _contractBroken = false;
   bool _checking = true;
+  FeatureFlags _flags = FeatureFlags.allOff;
 
   @override
   void initState() {
@@ -32,6 +43,8 @@ class _SystemStatusScreenState extends State<SystemStatusScreen> {
   }
 
   Future<void> _check() async {
+    // Started first so both requests run at the same time.
+    final flags = _loadFeatureFlags();
     Readiness? readiness;
     var contractBroken = false;
     try {
@@ -45,18 +58,44 @@ class _SystemStatusScreenState extends State<SystemStatusScreen> {
       );
       contractBroken = true;
     }
+    final loadedFlags = await flags;
     if (!mounted) return;
     setState(() {
       _readiness = readiness;
       _contractBroken = contractBroken;
       _checking = false;
+      _flags = loadedFlags;
     });
+  }
+
+  Future<FeatureFlags> _loadFeatureFlags() async {
+    try {
+      return await widget.fetchFeatureFlags();
+    } on ApiContractError catch (error, stackTrace) {
+      developer.log(
+        'Feature flags could not be read',
+        name: 'hris.api',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return FeatureFlags.allOff;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Status sistem')),
+      appBar: AppBar(
+        title: const Text('Status sistem'),
+        actions: [
+          if (_flags.bugReport)
+            IconButton(
+              icon: const Icon(Icons.bug_report_outlined),
+              tooltip: 'Laporkan bug',
+              onPressed: () => widget.openBugReport(context),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
