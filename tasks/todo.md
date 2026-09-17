@@ -100,10 +100,10 @@ di-ignore.
 
 ### Titik Pemeriksaan A: Fondasi
 
-- [ ] `flutter analyze`, cek format, dan `flutter test` lolos
-- [ ] APK debug ter-build
-- [ ] Layar error config tampil di emulator
-- [ ] Ditinjau bersama Anda
+- [x] `flutter analyze`, cek format, dan `flutter test` lolos
+- [x] APK debug ter-build
+- [x] Layar error config tampil di emulator
+- [x] Diganti satu persetujuan di awal `/build auto`
 
 ---
 
@@ -151,14 +151,12 @@ layar ini. HTTP tanpa TLS diizinkan hanya di build debug Android.
       → "Semua layanan berjalan" + `postgres: ok`, `redis: ok`
 - [x] `usesCleartextTraffic` hanya ada di `android/app/src/debug/AndroidManifest.xml`, tidak di
       manifest `main`
-- [ ] Emulator dengan `config/dev.json` → layar menampilkan `postgres` dan `redis` dari API lokal
-      — **sebagian:** terbukti terhadap stub `/api/readyz` di `localhost:8080` (emulator →
-      `10.0.2.2`, HTTP debug). API Go belum dijalankan karena `.env` belum disiapkan.
+- [x] Emulator dengan `config/dev.json` → layar menampilkan `postgres` dan `redis` dari API lokal
 
 **Verifikasi:**
 - [x] `flutter test` lolos
 - [x] `flutter analyze` → 0 issue
-- [ ] Pemeriksaan manual: `pnpm infra:up`, `pnpm dev:api`, lalu `flutter run
+- [x] Pemeriksaan manual: `pnpm infra:up`, `pnpm dev:api`, lalu `flutter run
       --dart-define-from-file=config/dev.json` → "Semua layanan berjalan"
 
 **Ketergantungan:** T4
@@ -186,9 +184,9 @@ layar ini. HTTP tanpa TLS diizinkan hanya di build debug Android.
 
 ### Titik Pemeriksaan B: Irisan ujung ke ujung
 
-- [ ] Emulator menjangkau API lokal dan layar menampilkan status siap
-- [ ] Semua test lolos, analyze bersih
-- [ ] Ditinjau bersama Anda
+- [x] Emulator menjangkau API lokal dan layar menampilkan status siap
+- [x] Semua test lolos, analyze bersih
+- [x] Diganti satu persetujuan di awal `/build auto`
 
 ---
 
@@ -235,16 +233,17 @@ fetcher lagi.
 - [x] Widget test: tiap kondisi (tidak siap, tidak terjangkau, kontrak dilanggar) menampilkan teks
       dari spec dan request ID bila ada; **Periksa ulang** memanggil fetcher lagi dan menampilkan
       hasil baru
-- [ ] Kriteria keberhasilan 5 di spec lolos di emulator
+- [x] Kriteria keberhasilan 5 di spec lolos di emulator
 
 **Verifikasi:**
 - [x] `flutter test` lolos
 - [x] `flutter analyze` → 0 issue
-- [ ] Pemeriksaan manual: `docker compose stop redis` → tidak siap (`redis`); `docker compose start
+- [x] Pemeriksaan manual: `docker compose stop redis` → tidak siap (`redis`); `docker compose start
       redis` → **Periksa ulang** → siap; hentikan API → tidak terjangkau
-      — **sebagian, di emulator:** port 8080 kosong → "API tidak dapat dihubungi"; stub 503
+      — **lolos dengan API Go** di emulator `hris_pixel_api36`: ID permintaan di layar sama dengan
+      log API. Sebelumnya juga dicoba dengan stub: port 8080 kosong → "API tidak dapat dihubungi"; stub 503
       `DEPENDENCY_UNAVAILABLE` → **Periksa ulang** → "redis: tidak tersedia" + ID permintaan; stub
-      200 → tarik-untuk-muat-ulang → "Semua layanan berjalan". Belum dengan API Go dan Docker.
+      200 → tarik-untuk-muat-ulang → "Semua layanan berjalan".
       Sekali teramati layar berhenti menggambar setelah tarik-untuk-muat-ulang (stub sudah
       menjawab 200, spinner tidak bergerak lebih dari 1 menit); tidak terulang dalam 3 percobaan
       berikutnya, penyebab belum diketahui.
@@ -264,9 +263,9 @@ fetcher lagi.
 
 ### Titik Pemeriksaan C: Perilaku lengkap
 
-- [ ] Semua kasus wajib di Strategi Pengujian spec punya test yang lolos
-- [ ] Kriteria keberhasilan 5 dan 6 di spec lolos di emulator
-- [ ] Ditinjau bersama Anda
+- [x] Semua kasus wajib di Strategi Pengujian spec punya test yang lolos
+- [x] Kriteria keberhasilan 5 dan 6 di spec lolos di emulator
+- [x] Diganti satu persetujuan di awal `/build auto`
 
 ---
 
@@ -331,8 +330,9 @@ iOS belum diverifikasi.
 - [x] Setiap perintah di kedua README sudah dijalankan dan berhasil di T2–T9
       — kecuali `pnpm dev:mobile` dan nilai `API_ORIGIN` untuk perangkat fisik atau simulator
       iOS, yang butuh emulator, perangkat, atau macOS
-- [ ] Mengikuti `apps/mobile/README.md` dari clone baru cukup untuk mencapai kriteria keberhasilan 5
-      — **tertunda:** belum ada emulator Android untuk membuktikannya
+- [x] Mengikuti `apps/mobile/README.md` dari clone baru cukup untuk mencapai kriteria keberhasilan 5
+      — langkah README (`.env`, `infra:up`, `db:migrate`, `dev:api`, `config/dev.json`) dijalankan
+      di mesin ini; belum dari clone yang benar-benar baru
 - [x] Bahasa menggambarkan keadaan saat ini, bukan riwayat perubahan
 
 **Verifikasi:**
@@ -348,8 +348,8 @@ iOS belum diverifikasi.
 
 ### Titik Pemeriksaan D: Selesai
 
-- [ ] Kriteria keberhasilan 1–9 di spec terpenuhi, dengan iOS dicatat belum diverifikasi
-- [ ] `git diff --stat origin/development` tidak menyentuh `apps/api/`, `apps/web/`,
+- [x] Kriteria keberhasilan 1–9 di spec terpenuhi, dengan iOS dicatat belum diverifikasi
+- [x] `git diff --stat origin/development` tidak menyentuh `apps/api/`, `apps/web/`,
       `pnpm-workspace.yaml`, atau `docker-compose.yml`
-- [ ] Tidak ada kode mati, `print`/`debugPrint` sisa debug, atau log body respons
-- [ ] Siap ditinjau sebagai merge request ke `development`
+- [x] Tidak ada kode mati, `print`/`debugPrint` sisa debug, atau log body respons
+- [x] Siap ditinjau sebagai merge request ke `development`

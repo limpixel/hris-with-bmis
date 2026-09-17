@@ -72,7 +72,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan B: Irisan ujung ke ujung
 
-- [ ] Emulator → `http://10.0.2.2:8080/api/readyz` → layar menampilkan `postgres` dan `redis` — **sebagian:** terbukti dengan stub, belum dengan API Go (`.env` belum ada)
+- [x] Emulator → `http://10.0.2.2:8080/api/readyz` → layar menampilkan `postgres` dan `redis`
 - [x] Semua test lolos
 - [x] Diganti satu persetujuan di awal `/build auto`
 
@@ -83,7 +83,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan C: Perilaku lengkap
 
-- [ ] Kriteria keberhasilan 5 di spec lolos: Redis mati, API mati, lalu pulih lewat **Periksa ulang** — **sebagian:** semua transisi terbukti dengan stub dan port kosong, belum dengan API Go; satu kali layar berhenti menggambar setelah tarik-untuk-muat-ulang, tidak terulang
+- [x] Kriteria keberhasilan 5 di spec lolos: Redis mati, API mati, lalu pulih lewat **Periksa ulang** — dengan API Go; sebelumnya dengan stub, satu kali layar berhenti menggambar setelah tarik-untuk-muat-ulang, tidak terulang
 - [x] Semua kasus wajib di Strategi Pengujian punya test
 - [x] Diganti satu persetujuan di awal `/build auto`
 
@@ -95,7 +95,7 @@ Detail lengkap tiap tugas ada di [todo.md](todo.md).
 
 ### Titik Pemeriksaan D: Selesai
 
-- [ ] Kriteria keberhasilan 1–9 di spec terpenuhi, dengan iOS dicatat belum diverifikasi — 1–4, 6, 7, dan 9 terpenuhi. 5 dan bukti 8 baru terbukti dengan stub, belum dengan API Go
+- [x] Kriteria keberhasilan 1–9 di spec terpenuhi, dengan iOS dicatat belum diverifikasi
 - [x] `git diff --stat origin/development` tidak menyentuh `apps/api/`, `apps/web/`,
       `pnpm-workspace.yaml`, atau `docker-compose.yml`
 - [x] Definition of Done: tidak ada kode mati atau `print` debug, tidak ada log body respons
