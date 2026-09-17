@@ -11,6 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	api "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api"
+	apidocshandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/apidocs/handler"
+	apidocsroute "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/apidocs/route"
 	healthhandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/handler"
 	healthroute "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/route"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
@@ -18,8 +21,8 @@ import (
 
 const maxRequestBody = 1 << 20
 
-// New returns the API handler.
-func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger) http.Handler {
+// New returns the API handler. apiDocs adds the Scalar reference at /api/docs.
+func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger, apiDocs bool) http.Handler {
 	rs := httpapi.NewResponder(logger)
 	healthHandler := healthhandler.NewHandler(map[string]healthhandler.Check{
 		"postgres": db.Ping,
@@ -28,6 +31,9 @@ func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger) http.Handler 
 
 	mux := http.NewServeMux()
 	healthroute.Register(mux, healthHandler)
+	if apiDocs {
+		apidocsroute.Register(mux, apidocshandler.NewHandler(api.OpenAPISpec, logger))
+	}
 	mux.HandleFunc("/", rs.NotFound)
 
 	return httpapi.Chain(mux,

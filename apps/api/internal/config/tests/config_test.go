@@ -59,6 +59,7 @@ func TestLoad(t *testing.T) {
 				RedisAddr:        "localhost:6379",
 				DatabaseURL:      "postgres://hris@localhost:5432/hris",
 				DatabaseMaxConns: 10,
+				APIDocsEnabled:   true,
 			},
 		},
 		{
@@ -72,6 +73,7 @@ func TestLoad(t *testing.T) {
 				"REDIS_DB":           "2",
 				"DATABASE_URL":       "postgres://hris@db:5432/hris?sslmode=require",
 				"DATABASE_MAX_CONNS": "25",
+				"API_DOCS_ENABLED":   "true",
 			},
 			want: config.Config{
 				Env:              "production",
@@ -82,6 +84,41 @@ func TestLoad(t *testing.T) {
 				RedisDB:          2,
 				DatabaseURL:      "postgres://hris@db:5432/hris?sslmode=require",
 				DatabaseMaxConns: 25,
+				APIDocsEnabled:   true,
+			},
+		},
+		{
+			name: "disables api docs by default outside development",
+			env: map[string]string{
+				"APP_ENV":        "staging",
+				"REDIS_ADDR":     "redis:6379",
+				"REDIS_PASSWORD": "secret",
+				"DATABASE_URL":   "postgres://hris@db:5432/hris",
+			},
+			want: config.Config{
+				Env:              "staging",
+				HTTPAddr:         ":8080",
+				LogLevel:         slog.LevelInfo,
+				RedisAddr:        "redis:6379",
+				RedisPassword:    "secret",
+				DatabaseURL:      "postgres://hris@db:5432/hris",
+				DatabaseMaxConns: 10,
+			},
+		},
+		{
+			name: "lets development turn api docs off",
+			env: map[string]string{
+				"REDIS_ADDR":       "localhost:6379",
+				"DATABASE_URL":     "postgres://hris@localhost:5432/hris",
+				"API_DOCS_ENABLED": "false",
+			},
+			want: config.Config{
+				Env:              "development",
+				HTTPAddr:         ":8080",
+				LogLevel:         slog.LevelInfo,
+				RedisAddr:        "localhost:6379",
+				DatabaseURL:      "postgres://hris@localhost:5432/hris",
+				DatabaseMaxConns: 10,
 			},
 		},
 		{
@@ -101,8 +138,8 @@ func TestLoad(t *testing.T) {
 		},
 		{
 			name:    "reports every invalid value together",
-			env:     map[string]string{"LOG_LEVEL": "loud", "REDIS_DB": "-1", "DATABASE_MAX_CONNS": "0"},
-			wantErr: []string{"LOG_LEVEL", "REDIS_ADDR is required", "REDIS_DB must be", "DATABASE_MAX_CONNS must be"},
+			env:     map[string]string{"LOG_LEVEL": "loud", "REDIS_DB": "-1", "DATABASE_MAX_CONNS": "0", "API_DOCS_ENABLED": "yes"},
+			wantErr: []string{"LOG_LEVEL", "REDIS_ADDR is required", "REDIS_DB must be", "DATABASE_MAX_CONNS must be", "API_DOCS_ENABLED must be"},
 		},
 	}
 

@@ -20,6 +20,9 @@ type Config struct {
 	// password, so it must never be logged.
 	DatabaseURL      string
 	DatabaseMaxConns int32
+	// APIDocsEnabled serves the Scalar reference and the OpenAPI document. It
+	// defaults to on only in development, because the spec maps every endpoint.
+	APIDocsEnabled bool
 }
 
 var allowedEnvs = map[string]bool{
@@ -69,6 +72,12 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("DATABASE_MAX_CONNS must be a positive integer"))
 	}
 	cfg.DatabaseMaxConns = int32(maxConns)
+
+	docs, err := strconv.ParseBool(valueOr(getenv("API_DOCS_ENABLED"), strconv.FormatBool(cfg.Env == "development")))
+	if err != nil {
+		errs = append(errs, errors.New("API_DOCS_ENABLED must be true or false"))
+	}
+	cfg.APIDocsEnabled = docs
 
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
