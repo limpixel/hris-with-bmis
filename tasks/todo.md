@@ -119,13 +119,13 @@ berbentuk sama dengan web. Untuk sementara, respons non-`2xx` dikembalikan sebag
 dengan `CLIENT_UNEXPECTED_RESPONSE`, lalu disempurnakan di T6.
 
 **Acceptance criteria:**
-- [ ] Kasus wajib 1 (200 valid → `ApiSuccess`) punya test
-- [ ] Kasus wajib 2 (200 tidak cocok → `ApiContractError` dengan path dan request ID) punya test
-- [ ] Kasus wajib 7 (URL `<origin>/api/readyz` dan header `Accept`) punya test
+- [x] Kasus wajib 1 (200 valid → `ApiSuccess`) punya test
+- [x] Kasus wajib 2 (200 tidak cocok → `ApiContractError` dengan path dan request ID) punya test
+- [x] Kasus wajib 7 (URL `<origin>/api/readyz` dan header `Accept`) punya test
 
 **Verifikasi:**
-- [ ] `flutter test test/core/http/` lolos memakai `MockClient` dari `package:http/testing.dart`
-- [ ] `flutter analyze` → 0 issue
+- [x] `flutter test test/core/http/` lolos memakai `MockClient` dari `package:http/testing.dart`
+- [x] `flutter analyze` → 0 issue
 
 **Ketergantungan:** T3 (origin berasal dari `AppConfig`)
 
