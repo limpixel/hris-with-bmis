@@ -19,9 +19,9 @@ Kotlin/Swift native), dan konsekuensinya (Dart terpisah dari TypeScript, klien A
 kode dengan web, build iOS butuh macOS).
 
 **Acceptance criteria:**
-- [ ] `docs/decisions/0003-flutter-untuk-aplikasi-mobile.md` memakai bagian yang sama dengan ADR-0002
-- [ ] Setiap alternatif yang ditolak punya alasan yang bisa ditunjuk, bukan sekadar preferensi
-- [ ] Konsekuensi menyebut Pertanyaan Terbuka 2 di spec (codegen Dart) sebagai utang yang disadari
+- [x] `docs/decisions/0003-flutter-untuk-aplikasi-mobile.md` memakai bagian yang sama dengan ADR-0002
+- [x] Setiap alternatif yang ditolak punya alasan yang bisa ditunjuk, bukan sekadar preferensi
+- [x] Konsekuensi menyebut Pertanyaan Terbuka 2 di spec (codegen Dart) sebagai utang yang disadari
 
 **Verifikasi:**
 - [ ] Pemeriksaan manual: dibaca bersama Anda, status diubah ke Diterima setelah disetujui
