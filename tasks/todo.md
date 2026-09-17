@@ -273,11 +273,11 @@ fetcher lagi.
 `http` di release. Tugas ini tidak bisa diverifikasi di Windows.
 
 **Acceptance criteria:**
-- [ ] `Info.plist` memuat `NSAllowsLocalNetworking`, bukan `NSAllowsArbitraryLoads`
-- [ ] Plist tetap XML yang valid
+- [x] `Info.plist` memuat `NSAllowsLocalNetworking`, bukan `NSAllowsArbitraryLoads`
+- [x] Plist tetap XML yang valid
 
 **Verifikasi:**
-- [ ] `flutter analyze` → 0 issue (plist tidak dianalisis, jadi ini hanya memastikan tidak ada
+- [x] `flutter analyze` → 0 issue (plist tidak dianalisis, jadi ini hanya memastikan tidak ada
       regresi)
 - [ ] Pemeriksaan manual: diff ditinjau. **iOS dicatat belum diverifikasi** sampai ada macOS
 
