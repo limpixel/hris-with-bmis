@@ -16,6 +16,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/config"
+	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/database"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/router"
 )
@@ -47,6 +48,13 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	db, err := database.NewPool(cfg.DatabaseURL, cfg.DatabaseMaxConns)
+	if err != nil {
+		return err
+	}
+	// Close the pool last: in-flight requests may still use it during Shutdown.
+	defer db.Close()
+
 	rdb := redis.NewClient(&redis.Options{
 		Addr:         cfg.RedisAddr,
 		Password:     cfg.RedisPassword,
@@ -56,7 +64,7 @@ func run() error {
 		WriteTimeout: 3 * time.Second,
 	})
 
-	srv := httpapi.NewServer(cfg.HTTPAddr, router.New(rdb, logger), logger)
+	srv := httpapi.NewServer(cfg.HTTPAddr, router.New(rdb, db, logger), logger)
 	serveErr := make(chan error, 1)
 	go func() {
 		logger.Info("http server listening", "addr", cfg.HTTPAddr, "env", cfg.Env)

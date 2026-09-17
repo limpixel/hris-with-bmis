@@ -8,7 +8,7 @@
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "dev:api": "go -C apps/api run ./cmd/api",
-    "infra:up": "docker compose up -d redis",
+    "infra:up": "docker compose up -d --wait redis postgres",
     "infra:down": "docker compose down",
     "gen:api": "pnpm --filter web gen:api",
     "lint": "pnpm lint:web && pnpm lint:api",

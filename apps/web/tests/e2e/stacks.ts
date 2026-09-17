@@ -5,6 +5,7 @@ export const e2eStacks = {
   healthy: { webPort: 4173, apiPort: 18080 },
   redisDown: { webPort: 4174, apiPort: 18081 },
   apiDown: { webPort: 4175, apiPort: 18082 },
+  postgresDown: { webPort: 4176, apiPort: 18083 },
 } as const
 
 export function stackURL(stack: keyof typeof e2eStacks): string {

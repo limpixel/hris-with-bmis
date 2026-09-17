@@ -1,24 +1,25 @@
 # HRIS
 
-Monorepo Human Resource Information System: frontend Vue 3, backend Go, dan Redis.
+Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreSQL, dan Redis.
 
 ```
 .
 ├── apps/
-│   ├── api/          Go 1.25 — net/http, go-redis, slog
+│   ├── api/          Go 1.25 — net/http, pgx, go-redis, slog
 │   │   ├── openapi.yaml    kontrak API — sumber kebenaran web ↔ api
 │   │   ├── cmd/api/        entrypoint
 │   │   ├── internal/
 │   │   │   ├── config/     env → Config tervalidasi
+│   │   │   ├── database/   connection pool PostgreSQL (pgx)
 │   │   │   ├── httpapi/    error envelope, middleware, server
 │   │   │   ├── health/     /api/healthz, /api/readyz
 │   │   │   └── router/     susunan route + middleware
-│   │   └── tests/integration/   test dengan Redis sungguhan
+│   │   └── tests/integration/   test dengan PostgreSQL dan Redis sungguhan
 │   └── web/          Vue 3 + Vite + TypeScript, Pinia, TanStack Query, Zod
 │       ├── src/
 │       │   ├── http/       fetch client + tipe hasil generate dari OpenAPI
 │       │   └── features/   satu folder per fitur (api, components, composables)
-│       └── tests/e2e/      Playwright: browser → web → API → Redis
+│       └── tests/e2e/      Playwright: browser → web → API → PostgreSQL/Redis
 └── docker-compose.yml
 ```
 
@@ -26,17 +27,17 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, dan Redi
 
 - Go 1.25+
 - Node.js 24 (atau 22.18+) dan pnpm 10 (`corepack enable`)
-- Docker (untuk Redis)
+- Docker (untuk PostgreSQL dan Redis)
 - golangci-lint v2 (untuk `pnpm lint:api`)
 
 ## Menjalankan secara lokal
 
 ```bash
-# 1. Salin berkas env, lalu isi REDIS_PASSWORD yang sama di kedua berkas
+# 1. Salin berkas env, lalu isi password (lihat di bawah)
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env
 
-# 2. Pasang dependency dan nyalakan Redis
+# 2. Pasang dependency, nyalakan PostgreSQL dan Redis
 pnpm install
 pnpm infra:up
 
@@ -45,7 +46,20 @@ pnpm dev:api     # http://localhost:8080
 pnpm dev:web     # http://localhost:5173 — /api diteruskan ke API
 ```
 
-Buka http://localhost:5173. Halaman status menampilkan apakah API dan Redis bisa dihubungi.
+Isi berkas env:
+
+- `.env` di root: `REDIS_PASSWORD` dan `POSTGRES_PASSWORD` (buat dengan `openssl rand -hex 24`).
+- `apps/api/.env`: `REDIS_PASSWORD` yang sama, dan ganti `CHANGE_ME` di `DATABASE_URL` dengan
+  `POSTGRES_PASSWORD`. Karakter khusus di password harus di-percent-encode; password hex aman.
+
+Kalau PostgreSQL lokal (instalasi Windows/Homebrew) sudah memakai port 5432, set `POSTGRES_PORT`
+di `.env` root ke port lain (misalnya `55432`) dan pakai port yang sama di `DATABASE_URL`.
+
+Container PostgreSQL hanya membaca `POSTGRES_USER`, `POSTGRES_DB`, dan `POSTGRES_PASSWORD` saat
+volume datanya pertama kali dibuat. Setelah itu mengganti nilainya di `.env` tidak berpengaruh;
+hapus volumenya (`docker compose down -v` — seluruh data lokal hilang) untuk mulai ulang.
+
+Buka http://localhost:5173. Halaman status menampilkan apakah API, PostgreSQL, dan Redis bisa dihubungi.
 
 Seluruh stack di dalam container (web di http://localhost:8000):
 
@@ -59,9 +73,9 @@ docker compose --profile full up --build
 | ----------------- | ---------------------------------------------------------- |
 | `pnpm dev:api`    | Menjalankan API                                            |
 | `pnpm dev:web`    | Menjalankan Vite dev server                                |
-| `pnpm infra:up`   | Menyalakan Redis (`infra:down` untuk mematikan)            |
+| `pnpm infra:up`   | Menyalakan PostgreSQL dan Redis (`infra:down` untuk mematikan) |
 | `pnpm test`       | Unit test web (Vitest) dan API (`go test`)                 |
-| `pnpm test:integration` | Integration test API dengan Redis sungguhan          |
+| `pnpm test:integration` | Integration test API dengan PostgreSQL dan Redis sungguhan |
 | `pnpm test:e2e`   | Build web, lalu E2E test Playwright                        |
 | `pnpm lint`       | oxlint + ESLint untuk web, golangci-lint untuk API         |
 | `pnpm build`      | Build web ke `apps/web/dist`, API ke `apps/api/bin/api`    |
@@ -73,19 +87,20 @@ docker compose --profile full up --build
 | ----- | ------ | ----- |
 | Unit (Go) | `internal/<package>/tests/` | — |
 | Unit & komponen (web) | `src/features/<fitur>/<folder>/tests/` | — |
-| Integration (Go) | `apps/api/tests/integration/` | Redis (`pnpm infra:up`) |
-| E2E | `apps/web/tests/e2e/` | Redis (`pnpm infra:up`), Go, Chromium |
+| Integration (Go) | `apps/api/tests/integration/` | PostgreSQL dan Redis (`pnpm infra:up`) |
+| E2E | `apps/web/tests/e2e/` | PostgreSQL dan Redis (`pnpm infra:up`), Go, Chromium |
 
-Integration dan E2E membaca `REDIS_PASSWORD` dari `.env` di root, sama dengan yang dipakai docker compose.
+Integration dan E2E membaca `REDIS_PASSWORD`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `POSTGRES_USER`,
+dan `POSTGRES_DB` dari `.env` di root, sama dengan yang dipakai docker compose.
 Sebelum E2E pertama kali, pasang browser-nya:
 
 ```bash
 pnpm --filter web exec playwright install chromium
 ```
 
-E2E menjalankan tiga stack sekaligus di port terpisah (4173–4175 untuk web, 18080–18081 untuk API),
-masing-masing dalam kondisi berbeda: semua sehat, Redis mati, dan API mati. Jalur gagal diuji
-sungguhan, bukan di-mock.
+E2E menjalankan empat stack sekaligus di port terpisah (4173–4176 untuk web, 18080–18083 untuk API),
+masing-masing dalam kondisi berbeda: semua sehat, Redis mati, PostgreSQL mati, dan API mati. Jalur
+gagal diuji sungguhan, bukan di-mock.
 
 Unit test Go ada di package terpisah (`tests/`), jadi hanya bisa menguji yang diekspor. Untuk
 coverage package yang diuji, pakai `-coverpkg`:
@@ -100,5 +115,8 @@ go -C apps/api test -coverpkg=./internal/... ./...
 - **Bentuk error seragam.** Semua error API berbentuk `{"error": {"code", "message", "details", "request_id"}}`. Klien boleh bercabang berdasarkan `code`, tidak berdasarkan `message`.
 - **Request ID.** Setiap respons membawa header `X-Request-ID` yang sama dengan field `request_id` di log server.
 - **Frontend per fitur.** Kode baru masuk ke `src/features/<fitur>/`. Data dari server lewat TanStack Query; Pinia hanya untuk state yang dipakai lintas halaman.
+- **Database.** SQL eksplisit lewat `pgx`, selalu berparameter, tanpa ORM. Setiap koneksi
+  mendapat `statement_timeout` 30 detik dan `idle_in_transaction_session_timeout` 60 detik,
+  kecuali `DATABASE_URL` menentukan sendiri. `DATABASE_URL` berisi password, jadi jangan pernah di-log.
 - **Validasi di batas sistem.** Env var (Go: `internal/config`, web: `src/env.ts`) dan respons API (Zod) divalidasi sebelum dipakai.
 - **Rahasia.** `.env` tidak pernah di-commit. Variabel `VITE_*` masuk ke bundle browser, jadi jangan isi dengan rahasia.

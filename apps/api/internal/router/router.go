@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health"
@@ -17,10 +18,11 @@ import (
 const maxRequestBody = 1 << 20
 
 // New returns the API handler.
-func New(rdb *redis.Client, logger *slog.Logger) http.Handler {
+func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger) http.Handler {
 	rs := httpapi.NewResponder(logger)
 	healthHandler := health.NewHandler(map[string]health.Check{
-		"redis": func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
+		"postgres": db.Ping,
+		"redis":    func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
 	}, rs, logger)
 
 	mux := http.NewServeMux()

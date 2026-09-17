@@ -16,6 +16,10 @@ type Config struct {
 	RedisAddr     string
 	RedisPassword string
 	RedisDB       int
+	// DatabaseURL is a PostgreSQL connection string. It holds the database
+	// password, so it must never be logged.
+	DatabaseURL      string
+	DatabaseMaxConns int32
 }
 
 var allowedEnvs = map[string]bool{
@@ -55,6 +59,16 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("REDIS_DB must be a non-negative integer"))
 	}
 	cfg.RedisDB = db
+
+	cfg.DatabaseURL = getenv("DATABASE_URL")
+	if cfg.DatabaseURL == "" {
+		errs = append(errs, errors.New("DATABASE_URL is required"))
+	}
+	maxConns, err := strconv.ParseInt(valueOr(getenv("DATABASE_MAX_CONNS"), "10"), 10, 32)
+	if err != nil || maxConns < 1 {
+		errs = append(errs, errors.New("DATABASE_MAX_CONNS must be a positive integer"))
+	}
+	cfg.DatabaseMaxConns = int32(maxConns)
 
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
