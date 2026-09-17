@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/feature-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report which features are enabled
+         * @description Clients read this only to hide menus of disabled features. The API still enforces every flag: a request to a disabled feature gets 404 with `error.code` `FEATURE_DISABLED`.
+         */
+        get: operations["listFeatureFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -52,6 +72,13 @@ export interface components {
             /** @description Result per dependency, keyed by dependency name. */
             checks: {
                 [key: string]: "ok";
+            };
+        };
+        FeatureFlags: {
+            /** @description One boolean per flag the API knows about. A new flag is added as a new property, so clients must ignore properties they do not know. */
+            flags: {
+                /** @description Bug report form, backed by POST /v1/bug-reports. */
+                bug_report: boolean;
             };
         };
         ErrorEnvelope: {
@@ -122,6 +149,37 @@ export interface operations {
                 };
             };
             /** @description At least one dependency is unreachable. `error.code` is `DEPENDENCY_UNAVAILABLE` and each entry in `error.details` names a failing dependency in `field`. */
+            503: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listFeatureFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description State of every flag the API knows about */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlags"];
+                };
+            };
+            /** @description The flags could not be read. `error.code` is `DEPENDENCY_UNAVAILABLE`; clients treat every flag as disabled. */
             503: {
                 headers: {
                     "X-Request-ID": components["headers"]["RequestId"];

@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,13 +140,22 @@ type response struct {
 
 func get(t *testing.T, srv *httptest.Server, path string) response {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+path, nil)
+	return send(t, srv, http.MethodGet, path, "")
+}
+
+// send makes a request with body as JSON, or without a body when it is empty.
+func send(t *testing.T, srv *httptest.Server, method, path, body string) response {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, strings.NewReader(body))
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	res, err := srv.Client().Do(req)
 	if err != nil {
-		t.Fatalf("GET %s: %v", path, err)
+		t.Fatalf("%s %s: %v", method, path, err)
 	}
 	defer func() {
 		if err := res.Body.Close(); err != nil {
@@ -153,11 +163,22 @@ func get(t *testing.T, srv *httptest.Server, path string) response {
 		}
 	}()
 
-	var body map[string]any
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-		t.Fatalf("GET %s: decode body: %v", path, err)
+	var decoded map[string]any
+	if err := json.NewDecoder(res.Body).Decode(&decoded); err != nil {
+		t.Fatalf("%s %s: decode body: %v", method, path, err)
 	}
-	return response{status: res.StatusCode, requestID: res.Header.Get(httpapi.RequestIDHeader), body: body}
+	return response{status: res.StatusCode, requestID: res.Header.Get(httpapi.RequestIDHeader), body: decoded}
+}
+
+// errorCode returns error.code from an error envelope.
+func errorCode(t *testing.T, got response) string {
+	t.Helper()
+	errBody, ok := got.body["error"].(map[string]any)
+	if !ok {
+		t.Fatalf("body %v has no error object", got.body)
+	}
+	code, _ := errBody["code"].(string)
+	return code
 }
 
 func TestReadiness(t *testing.T) {

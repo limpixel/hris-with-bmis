@@ -58,6 +58,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /v1/feature-flags:
+    get:
+      operationId: listFeatureFlags
+      summary: Report which features are enabled
+      description: >
+        Clients read this only to hide menus of disabled features. The API
+        still enforces every flag: a request to a disabled feature gets 404
+        with `error.code` `FEATURE_DISABLED`.
+      tags: [feature-flags]
+      responses:
+        "200":
+          description: State of every flag the API knows about
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+        "503":
+          description: >
+            The flags could not be read. `error.code` is
+            `DEPENDENCY_UNAVAILABLE`; clients treat every flag as disabled.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
 components:
   headers:
     RequestId:
@@ -87,6 +118,21 @@ components:
           additionalProperties:
             type: string
             const: ok
+
+    FeatureFlags:
+      type: object
+      required: [flags]
+      properties:
+        flags:
+          type: object
+          description: >
+            One boolean per flag the API knows about. A new flag is added as a
+            new property, so clients must ignore properties they do not know.
+          required: [bug_report]
+          properties:
+            bug_report:
+              type: boolean
+              description: Bug report form, backed by POST /v1/bug-reports.
 
     ErrorEnvelope:
       type: object

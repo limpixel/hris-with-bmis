@@ -14,6 +14,10 @@ import (
 	api "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api"
 	apidocshandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/apidocs/handler"
 	apidocsroute "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/apidocs/route"
+	featureflaghandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/handler"
+	featureflagrepository "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/repository"
+	featureflagroute "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/route"
+	featureflagservice "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/service"
 	healthhandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/handler"
 	healthroute "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/health/route"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
@@ -28,9 +32,11 @@ func New(rdb *redis.Client, db *pgxpool.Pool, logger *slog.Logger, apiDocs bool)
 		"postgres": db.Ping,
 		"redis":    func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
 	}, rs, logger)
+	flags := featureflagservice.New(featureflagrepository.New(db))
 
 	mux := http.NewServeMux()
 	healthroute.Register(mux, healthHandler)
+	featureflagroute.Register(mux, featureflaghandler.NewHandler(flags.List, rs, logger))
 	if apiDocs {
 		apidocsroute.Register(mux, apidocshandler.NewHandler(api.OpenAPISpec, logger))
 	}
