@@ -322,12 +322,15 @@ cara memakai IP LAN untuk perangkat fisik, cara menjalankan, minimum OS hasil sc
 iOS belum diverifikasi.
 
 **Acceptance criteria:**
-- [ ] Setiap perintah di kedua README sudah dijalankan dan berhasil di T2–T9
+- [x] Setiap perintah di kedua README sudah dijalankan dan berhasil di T2–T9
+      — kecuali `pnpm dev:mobile` dan nilai `API_ORIGIN` untuk perangkat fisik atau simulator
+      iOS, yang butuh emulator, perangkat, atau macOS
 - [ ] Mengikuti `apps/mobile/README.md` dari clone baru cukup untuk mencapai kriteria keberhasilan 5
-- [ ] Bahasa menggambarkan keadaan saat ini, bukan riwayat perubahan
+      — **tertunda:** belum ada emulator Android untuk membuktikannya
+- [x] Bahasa menggambarkan keadaan saat ini, bukan riwayat perubahan
 
 **Verifikasi:**
-- [ ] Pemeriksaan manual: perintah dicocokkan satu per satu dengan `package.json` dan `SPEC.md`
+- [x] Pemeriksaan manual: perintah dicocokkan satu per satu dengan `package.json` dan `SPEC.md`
 
 **Ketergantungan:** T9
 

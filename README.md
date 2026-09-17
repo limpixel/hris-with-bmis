@@ -1,12 +1,13 @@
 # HRIS
 
-Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreSQL, dan Redis.
+Monorepo Human Resource Information System: frontend Vue 3, aplikasi mobile Flutter, backend Go,
+PostgreSQL, dan Redis.
 
 ```
 .
 ├── apps/
 │   ├── api/          Go 1.25 — net/http, pgx, go-redis, slog
-│   │   ├── openapi.yaml    kontrak API — sumber kebenaran web ↔ api
+│   │   ├── openapi.yaml    kontrak API — sumber kebenaran web/mobile ↔ api
 │   │   ├── openapi.go      menyematkan openapi.yaml ke binary
 │   │   ├── cmd/api/        entrypoint API
 │   │   ├── cmd/migrate/    menjalankan migration skema
@@ -20,6 +21,10 @@ Monorepo Human Resource Information System: frontend Vue 3, backend Go, PostgreS
 │   │   │   ├── apidocs/    /api/v1/docs (Scalar) dan /api/v1/openapi.yaml (handler, route)
 │   │   │   └── router/     susunan route + middleware
 │   │   └── tests/integration/   test dengan PostgreSQL dan Redis sungguhan
+│   ├── mobile/       Flutter 3.44 (Dart) untuk Android dan iOS — lihat apps/mobile/README.md
+│   │   ├── lib/core/       config (API_ORIGIN) dan klien HTTP
+│   │   ├── lib/features/   satu folder per fitur (domain, data, presentation)
+│   │   └── test/           unit dan widget test, cermin dari lib/
 │   └── web/          Vue 3 + Vite + TypeScript, Pinia, TanStack Query, Zod
 │       ├── src/
 │       │   ├── http/       fetch client + tipe hasil generate dari OpenAPI
@@ -38,6 +43,8 @@ dan alasannya ada di [ADR-0001](docs/decisions/0001-struktur-modul-backend.md).
 - Node.js 24 (atau 22.18+) dan pnpm 10 (`corepack enable`)
 - Docker (untuk PostgreSQL dan Redis)
 - golangci-lint v2 (untuk `pnpm lint:api`)
+- Flutter 3.44 dan Android SDK (hanya untuk `apps/mobile`; lihat
+  [apps/mobile/README.md](apps/mobile/README.md))
 
 ## Menjalankan secara lokal
 
@@ -88,11 +95,15 @@ docker compose --profile full up --build
 | ----------------- | ---------------------------------------------------------- |
 | `pnpm dev:api`    | Menjalankan API                                            |
 | `pnpm dev:web`    | Menjalankan Vite dev server                                |
+| `pnpm dev:mobile` | Menjalankan aplikasi mobile (butuh `apps/mobile/config/dev.json`) |
 | `pnpm infra:up`   | Menyalakan PostgreSQL dan Redis (`infra:down` untuk mematikan) |
 | `pnpm test`       | Unit test web (Vitest) dan API (`go test`)                 |
 | `pnpm test:integration` | Integration test API dengan PostgreSQL dan Redis sungguhan |
 | `pnpm test:e2e`   | Build web, lalu E2E test Playwright                        |
 | `pnpm lint`       | oxlint + ESLint untuk web, golangci-lint untuk API         |
+| `pnpm test:mobile` | Unit dan widget test mobile (`flutter test`)              |
+| `pnpm lint:mobile` | `flutter analyze` dan cek format Dart                     |
+| `pnpm build:mobile` | Build APK debug ke `apps/mobile/build/app/outputs/flutter-apk/` |
 | `pnpm build`      | Build web ke `apps/web/dist`, API ke `apps/api/bin/api`    |
 | `pnpm db:migrate` | Menerapkan migration yang belum jalan (butuh `apps/api/.env`) |
 | `pnpm db:status`  | Daftar migration dan statusnya                             |
@@ -105,8 +116,13 @@ docker compose --profile full up --build
 | ----- | ------ | ----- |
 | Unit (Go) | `internal/<package>/tests/` | — |
 | Unit & komponen (web) | `src/features/<fitur>/<folder>/tests/` | — |
+| Unit & widget (mobile) | `apps/mobile/test/`, cermin dari `lib/` | Flutter SDK |
 | Integration (Go) | `apps/api/tests/integration/` | PostgreSQL dan Redis (`pnpm infra:up`) |
 | E2E | `apps/web/tests/e2e/` | PostgreSQL dan Redis (`pnpm infra:up`), Go, Chromium |
+
+`pnpm test` dan `pnpm lint` tidak menjalankan Flutter, supaya pekerjaan web dan API tidak wajib
+memasang Flutter SDK. Jalankan `pnpm test:mobile` dan `pnpm lint:mobile` untuk perubahan di
+`apps/mobile`.
 
 Integration dan E2E membaca `REDIS_PASSWORD`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `POSTGRES_USER`,
 dan `POSTGRES_DB` dari `.env` di root, sama dengan yang dipakai docker compose.
@@ -146,5 +162,11 @@ go -C apps/api test -coverpkg=./internal/... ./...
 - **Database.** SQL eksplisit lewat `pgx`, selalu berparameter, tanpa ORM. Setiap koneksi
   mendapat `statement_timeout` 30 detik dan `idle_in_transaction_session_timeout` 60 detik,
   kecuali `DATABASE_URL` menentukan sendiri. `DATABASE_URL` berisi password, jadi jangan pernah di-log.
-- **Validasi di batas sistem.** Env var (Go: `internal/config`, web: `src/env.ts`) dan respons API (Zod) divalidasi sebelum dipakai.
+- **Validasi di batas sistem.** Env var (Go: `internal/config`, web: `src/env.ts`, mobile:
+  `lib/core/config/app_config.dart`) dan respons API (web: Zod, mobile: decoder Dart) divalidasi
+  sebelum dipakai.
+- **Mobile mengikuti kontrak yang sama.** Klien Dart ditulis manual, bukan hasil generate
+  ([ADR-0003](docs/decisions/0003-flutter-untuk-aplikasi-mobile.md)). Perubahan
+  `apps/api/openapi.yaml` pada endpoint yang dipakai mobile harus memperbarui decoder dan test di
+  `apps/mobile` dalam merge request yang sama.
 - **Rahasia.** `.env` tidak pernah di-commit. Variabel `VITE_*` masuk ke bundle browser, jadi jangan isi dengan rahasia.
