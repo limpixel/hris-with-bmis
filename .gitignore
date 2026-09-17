@@ -47,9 +47,14 @@ pnpm-debug.log*
 .cache/
 .parcel-cache/
 dist/
+dist-ssr/
 build/
 out/
 *.tsbuildinfo
+*.local
+.eslintcache
+__screenshots__/
+*.timestamp-*-*.mjs
 
 # ---------------------------------------------------------------
 # Go
@@ -73,6 +78,8 @@ coverage/
 *.lcov
 .nyc_output/
 playwright-report/
+blob-report/
+playwright/.cache/
 test-results/
 
 # ---------------------------------------------------------------

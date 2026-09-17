@@ -1,0 +1,24 @@
+{
+  "name": "hris",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "go -C apps/api run ./cmd/api",
+    "infra:up": "docker compose up -d redis",
+    "infra:down": "docker compose down",
+    "gen:api": "pnpm --filter web gen:api",
+    "lint": "pnpm lint:web && pnpm lint:api",
+    "lint:web": "pnpm --filter web lint",
+    "lint:api": "cd apps/api && golangci-lint run ./...",
+    "test": "pnpm test:web && pnpm test:api",
+    "test:web": "pnpm --filter web test",
+    "test:api": "go -C apps/api test ./...",
+    "test:integration": "go -C apps/api test -count=1 -tags=integration ./tests/integration/",
+    "test:e2e": "pnpm --filter web test:e2e",
+    "build": "pnpm --filter web build && go -C apps/api build -o bin/api ./cmd/api"
+  }
+}

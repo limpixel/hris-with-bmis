@@ -1,0 +1,118 @@
+openapi: 3.1.0
+info:
+  title: HRIS API
+  version: 0.1.0
+  description: >
+    Source of truth for the web ↔ API contract. After editing, run
+    `pnpm gen:api` to regenerate apps/web/src/http/schema.gen.ts, and change
+    the Go handlers in the same merge request.
+servers:
+  - url: /api
+
+paths:
+  /healthz:
+    get:
+      operationId: getLiveness
+      summary: Report that the process is running
+      tags: [health]
+      responses:
+        "200":
+          description: Process is up
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Liveness"
+
+  /readyz:
+    get:
+      operationId: getReadiness
+      summary: Report whether every dependency is reachable
+      tags: [health]
+      responses:
+        "200":
+          description: Every dependency is reachable
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: >
+            At least one dependency is unreachable. `error.code` is
+            `DEPENDENCY_UNAVAILABLE` and each entry in `error.details` names a
+            failing dependency in `field`.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+components:
+  headers:
+    RequestId:
+      description: Request identifier, also written to the server log.
+      schema:
+        type: string
+
+  schemas:
+    Liveness:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+
+    Readiness:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          const: ok
+        checks:
+          type: object
+          description: Result per dependency, keyed by dependency name.
+          additionalProperties:
+            type: string
+            const: ok
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorBody"
+
+    ErrorBody:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          description: Stable, machine-readable code. Clients may branch on it.
+        message:
+          type: string
+          description: Human-readable and safe to display. Clients must not branch on it.
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+        request_id:
+          type: string
+
+    ErrorDetail:
+      type: object
+      required: [field, code]
+      properties:
+        field:
+          type: string
+        code:
+          type: string

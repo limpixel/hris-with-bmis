@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,vue,css,scss,sass,less,styl,json,yml,yaml}]
+indent_size = 2
+indent_style = space
+max_line_length = 100
+
+[*.go]
+indent_style = tab
+
+[{Makefile,go.mod,go.sum}]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false

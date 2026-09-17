@@ -1,0 +1,98 @@
+package config_test
+
+import (
+	"log/slog"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/config"
+)
+
+func TestLoad(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    config.Config
+		wantErr []string
+	}{
+		{
+			name: "applies defaults when only required values are set",
+			env:  map[string]string{"REDIS_ADDR": "localhost:6379"},
+			want: config.Config{
+				Env:       "development",
+				HTTPAddr:  ":8080",
+				LogLevel:  slog.LevelInfo,
+				RedisAddr: "localhost:6379",
+			},
+		},
+		{
+			name: "reads every value",
+			env: map[string]string{
+				"APP_ENV":        "production",
+				"HTTP_ADDR":      ":9000",
+				"LOG_LEVEL":      "debug",
+				"REDIS_ADDR":     "redis:6379",
+				"REDIS_PASSWORD": "secret",
+				"REDIS_DB":       "2",
+			},
+			want: config.Config{
+				Env:           "production",
+				HTTPAddr:      ":9000",
+				LogLevel:      slog.LevelDebug,
+				RedisAddr:     "redis:6379",
+				RedisPassword: "secret",
+				RedisDB:       2,
+			},
+		},
+		{
+			name:    "rejects missing redis address",
+			env:     map[string]string{},
+			wantErr: []string{"REDIS_ADDR is required"},
+		},
+		{
+			name:    "rejects unknown environment",
+			env:     map[string]string{"APP_ENV": "prod", "REDIS_ADDR": "x", "REDIS_PASSWORD": "y"},
+			wantErr: []string{`APP_ENV "prod"`},
+		},
+		{
+			name:    "requires redis password outside development",
+			env:     map[string]string{"APP_ENV": "staging", "REDIS_ADDR": "x"},
+			wantErr: []string{"REDIS_PASSWORD is required"},
+		},
+		{
+			name:    "reports every invalid value together",
+			env:     map[string]string{"LOG_LEVEL": "loud", "REDIS_DB": "-1"},
+			wantErr: []string{"LOG_LEVEL", "REDIS_ADDR is required", "REDIS_DB must be"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := config.Load(func(key string) string { return tt.env[key] })
+
+			if len(tt.wantErr) > 0 {
+				if err == nil {
+					t.Fatalf("Load() error = nil, want error containing %q", tt.wantErr)
+				}
+				for _, fragment := range tt.wantErr {
+					if !strings.Contains(err.Error(), fragment) {
+						t.Errorf("Load() error = %q, want it to contain %q", err, fragment)
+					}
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Load() unexpected error: %v", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Load() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

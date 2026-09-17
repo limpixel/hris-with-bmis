@@ -1,0 +1,70 @@
+// Package config loads and validates the API process configuration.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+)
+
+// Config is the validated configuration for the API process.
+type Config struct {
+	Env           string
+	HTTPAddr      string
+	LogLevel      slog.Level
+	RedisAddr     string
+	RedisPassword string
+	RedisDB       int
+}
+
+var allowedEnvs = map[string]bool{
+	"development": true,
+	"staging":     true,
+	"production":  true,
+}
+
+// Load builds a Config from getenv. It takes a lookup function instead of
+// calling os.Getenv so tests do not have to mutate the process environment.
+// Every problem is reported at once so a misconfigured deploy fails in one go.
+func Load(getenv func(string) string) (Config, error) {
+	cfg := Config{
+		Env:           valueOr(getenv("APP_ENV"), "development"),
+		HTTPAddr:      valueOr(getenv("HTTP_ADDR"), ":8080"),
+		RedisAddr:     getenv("REDIS_ADDR"),
+		RedisPassword: getenv("REDIS_PASSWORD"),
+	}
+
+	var errs []error
+	if !allowedEnvs[cfg.Env] {
+		errs = append(errs, fmt.Errorf("APP_ENV %q must be development, staging, or production", cfg.Env))
+	}
+	if err := cfg.LogLevel.UnmarshalText([]byte(valueOr(getenv("LOG_LEVEL"), "info"))); err != nil {
+		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))
+	}
+	if cfg.RedisAddr == "" {
+		errs = append(errs, errors.New("REDIS_ADDR is required"))
+	}
+	// An unauthenticated Redis outside a developer machine is an open door to
+	// session and cache data.
+	if cfg.Env != "development" && cfg.RedisPassword == "" {
+		errs = append(errs, errors.New("REDIS_PASSWORD is required outside development"))
+	}
+	db, err := strconv.Atoi(valueOr(getenv("REDIS_DB"), "0"))
+	if err != nil || db < 0 {
+		errs = append(errs, errors.New("REDIS_DB must be a non-negative integer"))
+	}
+	cfg.RedisDB = db
+
+	if err := errors.Join(errs...); err != nil {
+		return Config{}, fmt.Errorf("load config: %w", err)
+	}
+	return cfg, nil
+}
+
+func valueOr(v, fallback string) string {
+	if v == "" {
+		return fallback
+	}
+	return v
+}
