@@ -12,11 +12,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/config"
-	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/database"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/router"
 )
@@ -48,13 +48,21 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	db, err := database.NewPool(cfg.DatabaseURL, cfg.DatabaseMaxConns)
-	if err != nil {
-		return err
-	}
-	// Close the pool last: in-flight requests may still use it during Shutdown.
-	defer db.Close()
+	// Inisialisasi koneksi PostgreSQL dari config individual fields
+	connString := "host=" + cfg.DBHost +
+		" port=" + cfg.DBPort +
+		" user=" + cfg.DBUser +
+		" password=" + cfg.DBPassword +
+		" dbname=" + cfg.DBName +
+		" sslmode=disable"
 
+	pgPool, err := pgxpool.New(ctx, connString)
+	if err != nil {
+		return fmt.Errorf("init database: %w", err)
+	}
+	defer pgPool.Close()
+
+	// Inisialisasi Redis
 	rdb := redis.NewClient(&redis.Options{
 		Addr:         cfg.RedisAddr,
 		Password:     cfg.RedisPassword,
@@ -64,7 +72,13 @@ func run() error {
 		WriteTimeout: 3 * time.Second,
 	})
 
-	srv := httpapi.NewServer(cfg.HTTPAddr, router.New(rdb, db, logger, cfg.APIDocsEnabled), logger)
+	// Test koneksi Redis
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		return fmt.Errorf("connect redis: %w", err)
+	}
+
+	tokenTTL := 24 * time.Hour
+srv := httpapi.NewServer(cfg.HTTPAddr, router.New(ctx, rdb, pgPool, logger, tokenTTL), logger)
 	serveErr := make(chan error, 1)
 	go func() {
 		logger.Info("http server listening", "addr", cfg.HTTPAddr, "env", cfg.Env)
@@ -86,5 +100,6 @@ func run() error {
 	if err := rdb.Close(); err != nil {
 		errs = append(errs, fmt.Errorf("close redis: %w", err))
 	}
+	pgPool.Close()
 	return errors.Join(errs...)
 }

@@ -1,0 +1,578 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ERD HRIS Group 3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: kanvas ERD satu layar. Master di kiri, ref di kanan atas, payroll di kanan bawah, bmis dan authorize di kiri bawah. */
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #eceff5;
+  --line: #dfe4ec;
+  --line-strong: #c3ccda;
+  --edge: #8f9bb0;
+  --dots: #d3d9e4;
+  --fg: #151c2c;
+  --muted: #586379;
+  --faint: #8590a3;
+  --accent: #0d6e9c;
+  --pk: #a16207;
+  --c-master: #b45309;
+  --c-bmis: #0f766e;
+  --c-authorize: #be185d;
+  --c-ref: #1d4ed8;
+  --c-payroll: #15803d;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141d; --surface: #161d29; --surface-2: #1d2634; --line: #263143; --line-strong: #364359; --edge: #5d6d87; --dots: #1d2736;
+    --fg: #e6ebf3; --muted: #98a4b8; --faint: #6c778b; --accent: #5bb8e6; --pk: #f5c451;
+    --c-master: #f0a04b; --c-bmis: #4fd1c0; --c-authorize: #f472b6; --c-ref: #6ea8fe; --c-payroll: #5fd38d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141d; --surface: #161d29; --surface-2: #1d2634; --line: #263143; --line-strong: #364359; --edge: #5d6d87; --dots: #1d2736;
+  --fg: #e6ebf3; --muted: #98a4b8; --faint: #6c778b; --accent: #5bb8e6; --pk: #f5c451;
+  --c-master: #f0a04b; --c-bmis: #4fd1c0; --c-authorize: #f472b6; --c-ref: #6ea8fe; --c-payroll: #5fd38d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; line-height: 1.45;
+  padding-block: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.app { height: 100%; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+
+.top { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+.top .sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spacer { flex: 1; }
+.btn {
+  font: inherit; font-size: 12.5px; color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.sq { padding: 5px 0; width: 30px; justify-content: center; font-family: var(--font-mono); font-size: 14px; line-height: 1; }
+
+.bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  font: inherit; font-size: 12.5px; color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px;
+  padding: 3px 11px 3px 9px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+}
+.pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.pill[aria-pressed="false"] { color: var(--faint); background: transparent; border-style: dashed; }
+.pill[aria-pressed="false"] .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.pill .n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.search { position: relative; }
+.search input {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px;
+  padding: 5px 10px; width: 210px; max-width: 100%;
+}
+.search input::placeholder { color: var(--faint); }
+.results {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: 280px; max-width: 80vw; background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.results button { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; background: none; border: 0; color: var(--fg); font-family: var(--font-mono); font-size: 12px; padding: 6px 8px; border-radius: 5px; cursor: pointer; }
+.results button:hover, .results button.on { background: var(--surface-2); }
+.results .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.results .none { padding: 8px; color: var(--muted); font-size: 12.5px; }
+.zoom { display: flex; gap: 4px; margin-left: auto; }
+
+.stage { position: relative; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+svg#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+svg#cv.drag { cursor: grabbing; }
+#world { transform-origin: 0 0; }
+
+.region { stroke-width: 1; }
+.rtitle { font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.rsub { font-family: var(--font-ui); font-size: 11.5px; fill: var(--muted); }
+.tb { cursor: pointer; }
+.tb .bx { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
+.tb .hd { fill: color-mix(in srgb, var(--c) 20%, var(--surface)); }
+.tb .hl { stroke: var(--line); stroke-width: 1; }
+.tb .tn { font-family: var(--font-mono); font-size: 12px; font-weight: 600; fill: var(--fg); }
+.tb .cn { font-family: var(--font-mono); font-size: 11px; fill: var(--fg); }
+.tb .ct { font-family: var(--font-mono); font-size: 10px; fill: var(--faint); }
+.tb .tg { font-family: var(--font-mono); font-size: 8.5px; font-weight: 600; }
+.tb .tg.pk { fill: var(--pk); }
+.tb .tg.fk { fill: var(--accent); }
+.tb .more { font-family: var(--font-ui); font-size: 10.5px; fill: var(--muted); }
+.tb .mre:hover .more { fill: var(--accent); text-decoration: underline; }
+.tb .rowfk { fill: color-mix(in srgb, var(--accent) 7%, transparent); }
+.tb.sel .bx { stroke: var(--accent); stroke-width: 2; }
+.tb.nb .bx { stroke: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); }
+.tb.dim { opacity: 0.2; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.2; opacity: 0.6; }
+.edge.on { stroke: var(--accent); stroke-width: 2; opacity: 1; }
+.edge.dim { opacity: 0.07; }
+.mk { fill: none; stroke: var(--edge); stroke-width: 1.3; }
+@supports (stroke: context-stroke) { .mk { stroke: context-stroke; } }
+
+.info {
+  position: absolute; left: 12px; bottom: 12px; z-index: 5; width: min(360px, calc(100% - 24px)); max-height: 60%; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.16);
+}
+.info .hr { display: flex; align-items: flex-start; gap: 8px; }
+.info h2 { margin: 0; font-family: var(--font-mono); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; flex: 1; }
+.info .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; }
+.info .x:hover { color: var(--fg); }
+.info .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.info .meta .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.info .ds { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.info h3 { margin: 10px 0 5px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); cursor: pointer; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.info .nil { font-size: 12.5px; color: var(--faint); }
+
+.legend {
+  position: absolute; right: 12px; bottom: 12px; z-index: 4; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px;
+}
+.legend .r { display: flex; align-items: center; gap: 8px; }
+.legend svg { flex: none; overflow: visible; }
+.legend .tgk { font-family: var(--font-mono); font-size: 9px; font-weight: 600; }
+.hint { position: absolute; right: 12px; top: 10px; z-index: 4; font-size: 11.5px; color: var(--faint); background: var(--bg); padding: 2px 8px; border-radius: 6px; }
+
+@media (max-width: 720px) {
+  .top .sub { display: none; }
+  .search input { width: 150px; }
+  .legend { display: none; }
+  .hint { display: none; }
+  .info { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48%; }
+}
+@media (prefers-reduced-motion: reduce) { #world { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>ERD HRIS Group 3</h1>
+    <span class="sub" id="sub"></span>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" type="button" aria-label="Ganti tema terang atau gelap">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M7 1.8v10.4"/><path d="M7 1.8a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/></svg>
+      Tema
+    </button>
+  </header>
+  <div class="bar">
+    <div class="pills" id="pills" role="group" aria-label="Tampilkan schema"></div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Cari tabel" autocomplete="off" spellcheck="false" aria-label="Cari tabel">
+      <div class="results" id="results" hidden></div>
+    </div>
+    <button class="btn" id="modeBtn" type="button"></button>
+    <div class="zoom">
+      <button class="btn sq" id="zOut" type="button" aria-label="Perkecil">−</button>
+      <button class="btn sq" id="zIn" type="button" aria-label="Perbesar">+</button>
+      <button class="btn" id="zFit" type="button">Pas layar</button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="cv" role="img" aria-label="Diagram relasi antar tabel basis data HRIS">
+      <defs>
+        <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" style="fill:var(--dots)"/></pattern>
+        <marker id="many" viewBox="-1 -7 13 14" refX="0" refY="0" markerWidth="13" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+          <path class="mk" d="M0 -5 L10 0 M0 0 L10 0 M0 5 L10 0"/>
+        </marker>
+        <marker id="one" viewBox="-15 -7 16 14" refX="0" refY="0" markerWidth="16" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+          <path class="mk" d="M-6 -5 V5 M-10 -5 V5"/>
+        </marker>
+      </defs>
+      <rect id="grid" width="100%" height="100%" fill="url(#dots)"/>
+      <g id="world"></g>
+    </svg>
+    <div class="hint">Geser untuk menggerakkan · scroll untuk zoom · klik tabel untuk menyorot relasi</div>
+    <div class="legend" aria-hidden="true">
+      <div class="r"><span class="tgk" style="color:var(--pk)">PK</span> primary key <span class="tgk" style="color:var(--accent);margin-left:6px">FK</span> foreign key</div>
+      <div class="r">
+        <svg width="46" height="12" viewBox="0 0 46 12"><path d="M0 6H46" stroke="var(--edge)" stroke-width="1.3"/><path d="M0 1 10 6M0 6 10 6M0 11 10 6" stroke="var(--edge)" stroke-width="1.3" fill="none"/><path d="M34 1V11M38 1V11" stroke="var(--edge)" stroke-width="1.3"/></svg>
+        cabang = sisi FK (banyak), garis = sisi PK (satu)
+      </div>
+    </div>
+    <div class="info" id="info" hidden></div>
+  </div>
+</div>
+
+<script>
+const ERD = {"schemas":["master","bmis","authorize","ref","payroll"],"tables":[{"s":"master","n":"employees","c":[["id","uuid",1],["person_id","uuid",0],["employee_number","varchar(50)",0],["employment_type_id","uuid",0],["employment_status_id","uuid",0],["civil_service_rank_id","uuid",0],["start_date","date",0],["end_date","date",0]],"d":"Kelompok 2. Titik acuan semua data payroll per pegawai"},{"s":"master","n":"people","c":[["id","uuid",1],["full_name","varchar(200)",0]],"d":"Kelompok 2"},{"s":"master","n":"person_identifiers","c":[["id","uuid",1],["person_id","uuid",0],["identifier_type_id","uuid",0],["identifier_last4","varchar(4)",0]],"d":"Kelompok 2. Terenkripsi. Perlu seed tipe NIK, NPWP, no BPJS"},{"s":"master","n":"offices","c":[["id","uuid",1],["office_code","varchar(50)",0],["name","varchar(150)",0],["min_echelon_id","uuid",0],["max_echelon_id","uuid",0]],"d":"Kelompok 2. Rentang eselon kantor (profil ASN)"},{"s":"master","n":"positions","c":[["id","uuid",1],["organization_unit_id","uuid",0],["code","varchar(50)",0],["name","varchar(150)",0],["echelon_id","uuid",0]],"d":"Kelompok 2. Eselon melekat di posisi (ASN wajib, PRIVATE boleh NULL)"},{"s":"master","n":"echelons","c":[["id","uuid",1],["code","varchar(30)",0],["name","varchar(100)",0],["sort_order","smallint",0]],"d":"Kelompok 2. sort_order lebih kecil = eselon lebih tinggi"},{"s":"master","n":"civil_service_ranks","c":[["id","uuid",1],["code","varchar(8)",0],["rank_grade","varchar(3)",0],["rank_step","char(1)",0],["rank_name","varchar(100)",0],["sort_order","smallint",0]],"d":"Kelompok 2. Katalog golongan/ruang ASN (III/a dst), tanpa riwayat"},{"s":"master","n":"employment_assignments","c":[["id","uuid",1],["employee_id","uuid",0],["position_id","uuid",0],["office_id","uuid",0],["valid_from","date",0],["valid_to","date",0],["is_primary","boolean",0]],"d":"Kelompok 2. Penempatan berlaku per tanggal; unit organisasi diturunkan dari posisi"},{"s":"master","n":"employment_types","c":[["id","uuid",1],["code","varchar(40)",0],["name","varchar(100)",0]],"d":"Kelompok 2. Punya payroll_category PERMANENT/CONTRACT/DAILY"},{"s":"master","n":"employment_statuses","c":[["id","uuid",1],["code","varchar(40)",0],["name","varchar(100)",0],["is_terminal","boolean",0]],"d":"Kelompok 2"},{"s":"master","n":"employment_status_histories","c":[["id","uuid",1],["employee_id","uuid",0],["new_status_id","uuid",0],["effective_from","date",0]],"d":"Kelompok 2. Riwayat status + SK + approval. Payroll pakai tabel ini, tidak punya tabel sendiri"},{"s":"master","n":"family_members","c":[["id","uuid",1],["person_id","uuid",0],["full_name","varchar(200)",0],["is_dependent","boolean",0]],"d":"Kelompok 2. Terikat ke person_id, bukan employee_id"},{"s":"master","n":"employee_bank_accounts","c":[["id","uuid",1],["employee_id","uuid",0],["account_number_last4","varchar(4)",0],["is_primary","boolean",0]],"d":"Kelompok 2. Nomor rekening terenkripsi"},{"s":"bmis","n":"ref_leave_types","c":[["id","uuid",1],["name","varchar(100)",0],["default_quota_per_year","integer",0]],"d":"Kelompok 1. Tanpa flag berbayar/tidak: aturannya di ref.leave_payroll_rules (K3)"},{"s":"bmis","n":"trx_employee_rosters","c":[["id","uuid",1],["employee_id","uuid",0],["office_id","uuid",0],["roster_date","date",0],["shift_id","uuid",0]],"d":"Kelompok 1. Jadwal harian per pegawai -> dasar normal_workdays"},{"s":"bmis","n":"trx_attendances","c":[["id","uuid",1],["employee_id","uuid",0],["roster_id","uuid",0],["leave_request_id","uuid",0],["attendance_date","date",0],["office_id","uuid",0],["status","bmis.attendance_status",0],["late_minutes","integer",0],["early_leave_minutes","integer",0],["work_duration_minutes","integer",0],["source","bmis.attendance_source",0]],"d":"Kelompok 1. Dasar hari hadir, alpa, izin, terlambat. Belum ada penanda final per periode"},{"s":"bmis","n":"trx_leave_requests","c":[["id","uuid",1],["employee_id","uuid",0],["leave_type_id","uuid",0],["start_date","date",0],["end_date","date",0],["duration_days","integer",0],["current_status","bmis.leave_request_status",0]],"d":"Kelompok 1. Hanya status APPROVED yang dipakai payroll"},{"s":"bmis","n":"trx_overtime_assignments","c":[["id","uuid",1],["overtime_order_id","uuid",0],["employee_id","uuid",0],["employee_roster_id","uuid",0],["attendance_id","uuid",0],["counted_minutes","integer",0],["day_type","bmis.day_type",0],["payroll_period","varchar(7)",0],["status","bmis.overtime_assignment_status",0],["is_locked","boolean",0]],"d":"Kelompok 1. Hanya menit lembur; upah dihitung payroll. Ambil status VERIFIED + payroll_period"},{"s":"authorize","n":"users","c":[["id","uuid",1],["username","varchar(80)",0],["employee_id","uuid",0]],"d":"Kelompok 2. Semua *_by di payroll mengacu ke sini"},{"s":"ref","n":"ref_holidays","c":[["id","uuid",1],["holiday_date","date",0],["holiday_name","varchar(100)",0],["is_joint_leave","boolean",0]],"d":"Kelompok 1, tapi berada di schema ref yang sama dengan K3 -> minta pindah ke bmis atau rename. Dipakai untuk pembagi hari kerja (S9)"},{"s":"ref","n":"bpjs_health_rates","c":[["id","uuid",1],["employee_percentage","numeric(7,4)",0],["company_percentage","numeric(7,4)",0],["salary_cap","numeric(18,2)",0],["source","varchar(100)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"bpjs_labor_program_type","c":[["id","uuid",1],["program_code","varchar(30)",0],["program_name","varchar(100)",0],["is_mandatory","boolean",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"bpjs_labor_rates","c":[["id","uuid",1],["program_type_id","uuid",0],["employee_percentage","numeric(7,4)",0],["company_percentage","numeric(7,4)",0],["company_rate_from_injury_tier","boolean",0],["salary_cap","numeric(18,2)",0],["source","varchar(100)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"config_revisions","c":[["id","uuid",1],["table_name","varchar(80)",0],["record_id","uuid",0],["action","varchar(10)",0],["old_data","jsonb",0],["new_data","jsonb",0],["reason","text",0],["changed_by","uuid",0],["changed_at","timestamptz",0]],"d":""},{"s":"ref","n":"grade_salary_matrix","c":[["id","uuid",1],["grade_id","uuid",0],["min_service_years","smallint",0],["basic_salary","numeric(18,2)",0],["status","varchar(10)",0],["decree_number","varchar(50)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"job_expense_rates","c":[["id","uuid",1],["rate_percentage","numeric(7,4)",0],["monthly_cap","numeric(18,2)",0],["annual_cap","numeric(18,2)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"job_levels","c":[["id","uuid",1],["level_code","varchar(30)",0],["level_name","varchar(100)",0],["level_order","smallint",0],["level_category","varchar(15)",0],["authority_description","varchar(100)",0],["description","text",0],["echelon_id","uuid",0],["min_grade_id","uuid",0],["max_grade_id","uuid",0],["is_active","boolean",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"daily_rate_configs","c":[["id","uuid",1],["divisor_method","varchar(20)",0],["custom_divisor","smallint",0],["affected_components","jsonb",0],["is_active","boolean",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Pembagi rate harian + riwayat berlaku. Opsi hari kerja memakai roster dan ref.ref_holidays (K1)."},{"s":"ref","n":"leave_payroll_rules","c":[["id","uuid",1],["leave_type_id","uuid",0],["base_salary_effect","varchar(10)",0],["attendance_allowance_effect","varchar(10)",0],["paid_days_limit","integer",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"monthly_component_configs","c":[["id","uuid",1],["salary_component_id","uuid",0],["schedule_type","varchar(20)",0],["run_month","smallint",0],["run_year","smallint",0],["recipient_filter","jsonb",0],["filter_description","varchar(255)",0],["execution_mode","varchar(10)",0],["default_amount","numeric(18,2)",0],["is_enabled","boolean",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Setup komponen insidental (THR, bonus, dst) - Figma S8"},{"s":"ref","n":"office_job_levels","c":[["id","uuid",1],["office_id","uuid",0],["job_level_id","uuid",0],["grade_from_id","uuid",0],["grade_to_id","uuid",0],["position_range","varchar(255)",0],["status","varchar(10)",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"office_level_component_amounts","c":[["id","uuid",1],["office_job_level_id","uuid",0],["salary_component_id","uuid",0],["grade_id","uuid",0],["min_service_years","smallint",0],["amount","numeric(18,2)",0],["percentage","numeric(7,4)",0],["calculation_basis","varchar(100)",0],["status","varchar(10)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"pay_grades","c":[["id","uuid",1],["grade_code","varchar(30)",0],["grade_name","varchar(100)",0],["grade_order","smallint",0],["civil_service_rank_id","uuid",0],["description","varchar(255)",0],["auto_promote","boolean",0],["next_grade_id","uuid",0],["min_years_for_promotion","smallint",0],["is_active","boolean",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"pay_scheme_employment_types","c":[["id","uuid",1],["pay_scheme_id","uuid",0],["employment_type_id","uuid",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"pay_schemes","c":[["id","uuid",1],["scheme_code","varchar(50)",0],["scheme_name","varchar(150)",0],["pay_frequency","varchar(15)",0],["currency_code","char(3)",0],["description","text",0],["is_active","boolean",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"payroll_auto_controls","c":[["id","uuid",1],["auto_date_execute","smallint",0],["execution_time","time",0],["timezone","varchar(40)",0],["run_filter","jsonb",0],["filter_description","varchar(255)",0],["is_active","boolean",0],["last_run_at","timestamptz",0],["next_run_at","timestamptz",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"position_job_levels","c":[["id","uuid",1],["position_id","uuid",0],["job_level_id","uuid",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"progressive_tax_rates","c":[["id","uuid",1],["tax_layer","smallint",0],["lower_bound","numeric(18,2)",0],["upper_bound","numeric(18,2)",0],["tax_rate","numeric(7,4)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"ptkp_categories","c":[["id","uuid",1],["category_code","varchar(10)",0],["category_name","varchar(100)",0],["ptkp_status","varchar(2)",0],["dependent_count","smallint",0],["ter_category","char(1)",0],["annual_ptkp_amount","numeric(18,2)",0],["source","varchar(100)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Gabungan ref.ptkp + ref.ptkp_golongan. ter_category perlu diverifikasi terhadap PMK 168/2023."},{"s":"ref","n":"salary_component_categories","c":[["id","uuid",1],["category_code","varchar(30)",0],["category_name","varchar(100)",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"salary_component_eligibilities","c":[["id","uuid",1],["salary_component_id","uuid",0],["worker_category","master.worker_category",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"salary_component_rules","c":[["id","uuid",1],["salary_component_id","uuid",0],["rule_key","varchar(100)",0],["rule_value","varchar(255)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"salary_components","c":[["id","uuid",1],["component_code","varchar(50)",0],["component_name","varchar(150)",0],["category_id","uuid",0],["component_type","varchar(15)",0],["calculation_method","varchar(15)",0],["payment_nature","varchar(10)",0],["default_percentage","numeric(7,4)",0],["percentage_basis","varchar(20)",0],["formula_expression","text",0],["calculation_config","jsonb",0],["scope_description","varchar(255)",0],["is_taxable","boolean",0],["is_health_bpjs_base","boolean",0],["is_labor_bpjs_base","boolean",0],["is_prorata","boolean",0],["is_system","boolean",0],["is_active","boolean",0],["slip_order","smallint",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"ter_rates","c":[["id","uuid",1],["rate_type","varchar(10)",0],["ter_category","char(1)",0],["lower_bound","numeric(18,2)",0],["upper_bound","numeric(18,2)",0],["ter_rate","numeric(7,4)",0],["source","varchar(100)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"work_injury_office_tiers","c":[["id","uuid",1],["office_id","uuid",0],["tier","smallint",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"ref","n":"work_injury_rates","c":[["id","uuid",1],["tier","smallint",0],["tier_name","varchar(50)",0],["rate","numeric(7,4)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"attendance_summaries","c":[["id","uuid",1],["employee_id","uuid",0],["payroll_period_id","uuid",0],["normal_workdays","smallint",0],["days_present","smallint",0],["days_permitted_absence","smallint",0],["days_absent","smallint",0],["paid_leave_days","smallint",0],["prorated_leave_days","smallint",0],["unpaid_leave_days","smallint",0],["effective_workdays","smallint",0],["overtime_minutes","integer",0],["source_system","varchar(10)",0],["calculated_at","timestamptz",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"employee_bpjs_memberships","c":[["id","uuid",1],["employee_id","uuid",0],["bpjs_kind","varchar(10)",0],["program_type_id","uuid",0],["membership_identifier_id","uuid",0],["coverage_source","varchar(20)",0],["is_active","boolean",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"employee_component_assignments","c":[["id","uuid",1],["employee_id","uuid",0],["salary_component_id","uuid",0],["amount","numeric(18,2)",0],["percentage","numeric(7,4)",0],["source_type","varchar(15)",0],["reason","varchar(255)",0],["is_active","boolean",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"employee_contracts","c":[["id","uuid",1],["employee_id","uuid",0],["employment_type_id","uuid",0],["worker_category","master.worker_category",0],["contract_start_date","date",0],["contract_end_date","date",0],["contracted_pay_reference","numeric(18,2)",0],["default_bonus","numeric(18,2)",0],["is_active","boolean",0],["approval_status","varchar(15)",0],["approved_by","uuid",0],["approved_at","timestamptz",0],["decree_number","varchar(50)",0],["decree_date","date",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"employee_dependent_history","c":[["id","uuid",1],["employee_id","uuid",0],["dependent_type","varchar(10)",0],["family_member_id","uuid",0],["is_allowance_eligible","boolean",0],["reason","varchar(100)",0],["letter_number","varchar(100)",0],["letter_date","date",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Sumber utama tanggungan keluarga; family_member_id -> master.family_members.id (K2)"},{"s":"payroll","n":"employee_family_allowance_status","c":[["id","uuid",1],["employee_id","uuid",0],["claim_status","varchar(20)",0],["spouse_employee_id","uuid",0],["spouse_institution","varchar(150)",0],["statement_letter_number","varchar(100)",0],["statement_letter_date","date",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Klaim tunjangan keluarga; mencegah double-claim pasangan sesama pegawai (validasi lintas baris di aplikasi)"},{"s":"payroll","n":"employee_grade_level_assignments","c":[["id","uuid",1],["employee_id","uuid",0],["grade_id","uuid",0],["job_level_id","uuid",0],["office_id","uuid",0],["decree_number","varchar(50)",0],["decree_date","date",0],["approval_status","varchar(15)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Penempatan grade & eselon pegawai. K2 belum punya grade/eselon pegawai; sementara dipegang payroll."},{"s":"payroll","n":"employee_loan_installments","c":[["id","uuid",1],["employee_loan_id","uuid",0],["payroll_period_id","uuid",0],["installment_number","integer",0],["due_date","date",0],["amount_due","numeric(18,2)",0],["amount_paid","numeric(18,2)",0],["status","varchar(12)",0],["payroll_item_line_id","uuid",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"employee_loans","c":[["id","uuid",1],["employee_id","uuid",0],["loan_number","varchar(50)",0],["loan_type","varchar(50)",0],["principal_amount","numeric(18,2)",0],["installment_count","integer",0],["installment_amount","numeric(18,2)",0],["outstanding_amount","numeric(18,2)",0],["application_date","date",0],["deduction_start_period","char(7)",0],["status","varchar(12)",0],["approved_by","uuid",0],["approved_at","timestamptz",0],["start_date","date",0],["end_date","date",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"employee_pay_assignments","c":[["id","uuid",1],["employee_id","uuid",0],["pay_scheme_id","uuid",0],["grade_salary_id","uuid",0],["base_salary","numeric(18,2)",0],["hourly_rate","numeric(18,4)",0],["daily_rate","numeric(18,2)",0],["daily_rate_config_id","uuid",0],["salary_source","varchar(15)",0],["change_type","varchar(20)",0],["decree_number","varchar(50)",0],["decree_date","date",0],["approval_status","varchar(15)",0],["assignment_status","varchar(20)",0],["source_reference","varchar(100)",0],["notes","text",0],["effective_from","date",0],["effective_to","date",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Penetapan skema & dasar upah sekaligus riwayat gaji pokok. Hanya baris APPROVED+ACTIVE yang dipakai engine; tidak boleh tumpang tindih."},{"s":"payroll","n":"employee_tax_profiles","c":[["id","uuid",1],["employee_id","uuid",0],["tax_year","smallint",0],["ptkp_category_id","uuid",0],["npwp_identifier_id","uuid",0],["nik_identifier_id","uuid",0],["determined_on","date",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Status PTKP dan jumlah tanggungan ditentukan oleh ptkp_category_id (kode TK/0 sampai K/3). Fakta perkawinan tetap di K2 (master.people.marital_status)."},{"s":"payroll","n":"employee_variable_allowances","c":[["id","uuid",1],["employee_id","uuid",0],["payroll_period_id","uuid",0],["salary_component_id","uuid",0],["amount","numeric(18,2)",0],["quantity","numeric(18,4)",0],["source_system","varchar(15)",0],["source_table","varchar(60)",0],["source_id","uuid",0],["approval_status","varchar(10)",0],["submitted_by","uuid",0],["submitted_at","timestamptz",0],["approved_by","uuid",0],["approved_at","timestamptz",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"payment_batches","c":[["id","uuid",1],["payroll_run_id","uuid",0],["batch_number","varchar(50)",0],["bank_code","varchar(20)",0],["payment_method","varchar(15)",0],["status","varchar(12)",0],["total_amount","numeric(18,2)",0],["transaction_count","integer",0],["bank_reference","varchar(100)",0],["submitted_at","timestamptz",0],["completed_at","timestamptz",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":"Pelacak pembayaran per run & bank. Integrasi H2H belum diputuskan."},{"s":"payroll","n":"payment_transactions","c":[["id","uuid",1],["payment_batch_id","uuid",0],["payroll_item_id","uuid",0],["employee_bank_account_id","uuid",0],["bank_name_snapshot","varchar(100)",0],["account_number_ciphertext","bytea",0],["account_number_masked","varchar(50)",0],["account_holder_snapshot","varchar(150)",0],["amount","numeric(18,2)",0],["transaction_reference","varchar(150)",0],["status","varchar(12)",0],["paid_at","timestamptz",0],["failure_reason","text",0],["notes","text",0],["created_at","timestamptz",0],["updated_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payroll_approvals","c":[["id","uuid",1],["payroll_run_id","uuid",0],["stage","varchar(10)",0],["attempt","smallint",0],["approval_level","smallint",0],["approver_user_id","uuid",0],["decision","varchar(10)",0],["decision_at","timestamptz",0],["integrity_hash","varchar(64)",0],["notes","text",0],["created_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payroll_item_adjustments","c":[["id","uuid",1],["payroll_item_id","uuid",0],["payroll_item_line_id","uuid",0],["adjustment_type","varchar(15)",0],["field_name","varchar(60)",0],["old_amount","numeric(18,2)",0],["new_amount","numeric(18,2)",0],["reason","text",0],["adjusted_by","uuid",0],["adjusted_at","timestamptz",0]],"d":"Jejak koreksi admin pada hasil hitung sebelum LOCK (BPMN: admin ganti dengan data sesuai)"},{"s":"payroll","n":"payroll_item_lines","c":[["id","uuid",1],["payroll_item_id","uuid",0],["salary_component_id","uuid",0],["component_code_snapshot","varchar(50)",0],["component_name_snapshot","varchar(150)",0],["component_type_snapshot","varchar(15)",0],["quantity","numeric(18,4)",0],["rate","numeric(18,4)",0],["amount","numeric(18,2)",0],["is_prorata","boolean",0],["source_table","varchar(60)",0],["source_id","uuid",0],["display_order","smallint",0],["notes","text",0],["created_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payroll_item_social_security_details","c":[["id","uuid",1],["payroll_item_id","uuid",0],["bpjs_kind","varchar(10)",0],["program_type_id","uuid",0],["program_code","varchar(30)",0],["contribution_base","numeric(18,2)",0],["employee_percentage","numeric(7,4)",0],["company_percentage","numeric(7,4)",0],["employee_contribution","numeric(18,2)",0],["company_contribution","numeric(18,2)",0],["rate_source_table","varchar(40)",0],["rate_source_id","uuid",0],["notes","text",0],["created_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payroll_item_tax_details","c":[["id","uuid",1],["payroll_item_id","uuid",0],["tax_type","varchar(30)",0],["tax_year","smallint",0],["tax_period","smallint",0],["calculation_method","varchar(20)",0],["ptkp_category_id","uuid",0],["ptkp_code","varchar(10)",0],["ter_category","char(1)",0],["ter_rate_id","uuid",0],["tax_rate","numeric(7,4)",0],["taxable_income","numeric(18,2)",0],["tax_amount","numeric(18,2)",0],["calculation_details","jsonb",0],["notes","text",0],["created_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payroll_items","c":[["id","uuid",1],["payroll_run_id","uuid",0],["employee_id","uuid",0],["assignment_id","uuid",0],["civil_service_rank_code_snapshot","varchar(8)",0],["employee_code_snapshot","varchar(50)",0],["employee_name_snapshot","varchar(200)",0],["position_name_snapshot","varchar(150)",0],["department_name_snapshot","varchar(150)",0],["office_id_snapshot","uuid",0],["office_name_snapshot","varchar(150)",0],["employment_type_snapshot","varchar(100)",0],["grade_code_snapshot","varchar(30)",0],["job_level_code_snapshot","varchar(30)",0],["ptkp_code_snapshot","varchar(10)",0],["ter_category_snapshot","char(1)",0],["bank_account_id","uuid",0],["bank_name_snapshot","varchar(100)",0],["account_number_masked","varchar(50)",0],["account_holder_snapshot","varchar(150)",0],["normal_workdays","smallint",0],["effective_workdays","smallint",0],["calendar_days","smallint",0],["daily_rate","numeric(18,2)",0],["base_salary","numeric(18,2)",0],["total_fixed_allowances","numeric(18,2)",0],["total_variable_allowances","numeric(18,2)",0],["total_overtime","numeric(18,2)",0],["gross_pay","numeric(18,2)",0],["employer_bpjs_premium","numeric(18,2)",0],["taxable_income","numeric(18,2)",0],["employee_bpjs_deduction","numeric(18,2)",0],["income_tax_amount","numeric(18,2)",0],["loan_deduction","numeric(18,2)",0],["other_deductions","numeric(18,2)",0],["total_deductions","numeric(18,2)",0],["net_pay","numeric(18,2)",0],["employer_cost","numeric(18,2)",0],["calculation_status","varchar(12)",0],["review_status","varchar(10)",0],["payment_status","varchar(12)",0],["integrity_hash","varchar(64)",0],["locked_at","timestamptz",0],["locked_by","uuid",0],["reversal_of_item_id","uuid",0],["reversal_reason","text",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0]],"d":"Rumus: total_deductions = employee_bpjs_deduction + income_tax_amount + loan_deduction + other_deductions; net_pay = gross_pay - total_deductions."},{"s":"payroll","n":"payroll_periods","c":[["id","uuid",1],["year","smallint",0],["month","smallint",0],["period_code","char(7)",0],["period_start","date",0],["period_end","date",0],["cutoff_date","date",0],["payment_date","date",0],["status","varchar(10)",0],["locked_at","timestamptz",0],["locked_by","uuid",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"payroll_run_logs","c":[["id","uuid",1],["payroll_run_id","uuid",0],["event_type","varchar(50)",0],["log_level","varchar(10)",0],["step","smallint",0],["message","text",0],["details","jsonb",0],["actor_id","uuid",0],["created_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payroll_runs","c":[["id","uuid",1],["payroll_period_id","uuid",0],["batch_code","varchar(40)",0],["run_number","integer",0],["run_type","varchar(25)",0],["trigger_type","varchar(10)",0],["status","varchar(20)",0],["scope_type","varchar(15)",0],["scope_office_id","uuid",0],["run_parameters","jsonb",0],["pipeline_stage","varchar(20)",0],["current_step","smallint",0],["total_steps","smallint",0],["throughput_per_second","numeric(10,2)",0],["triggered_by","uuid",0],["started_at","timestamptz",0],["completed_at","timestamptz",0],["processed_employee_count","integer",0],["total_gross_pay","numeric(18,2)",0],["total_deductions","numeric(18,2)",0],["total_income_tax","numeric(18,2)",0],["total_net_pay","numeric(18,2)",0],["error_message","text",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"payroll_trigger_logs","c":[["id","uuid",1],["payroll_run_id","uuid",0],["execution_type","varchar(20)",0],["status","varchar(20)",0],["period_month","smallint",0],["period_year","smallint",0],["total_employees_processed","integer",0],["message","text",0],["executed_at","timestamptz",0],["executed_by","uuid",0],["notes","text",0]],"d":""},{"s":"payroll","n":"payroll_year_end_settlements","c":[["id","uuid",1],["employee_id","uuid",0],["tax_year","smallint",0],["payroll_run_id","uuid",0],["payroll_item_id","uuid",0],["ptkp_category_id","uuid",0],["ptkp_code","varchar(10)",0],["total_annual_gross","numeric(18,2)",0],["job_expense_deduction","numeric(18,2)",0],["employee_pension_contribution","numeric(18,2)",0],["annual_net_income","numeric(18,2)",0],["annual_ptkp_amount","numeric(18,2)",0],["annual_taxable_income","numeric(18,2)",0],["total_tax_due","numeric(18,2)",0],["total_tax_withheld","numeric(18,2)",0],["settlement_amount","numeric(18,2)",0],["status","varchar(12)",0],["settled_at","timestamptz",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0],["deleted_at","timestamptz",0],["deleted_by","uuid",0]],"d":""},{"s":"payroll","n":"payslip_documents","c":[["id","uuid",1],["payslip_id","uuid",0],["document_type","varchar(30)",0],["file_path","varchar(255)",0],["file_name","varchar(255)",0],["mime_type","varchar(100)",0],["file_hash","varchar(64)",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0]],"d":""},{"s":"payroll","n":"payslips","c":[["id","uuid",1],["payroll_item_id","uuid",0],["payslip_number","varchar(50)",0],["issued_at","timestamptz",0],["emailed_at","timestamptz",0],["notes","text",0],["created_by","uuid",0],["created_at","timestamptz",0],["updated_by","uuid",0],["updated_at","timestamptz",0]],"d":"Tanpa soft delete (data keuangan). Slip dikoreksi lewat penerbitan ulang, bukan dihapus."}],"fks":[["ref.bpjs_labor_rates","program_type_id","ref.bpjs_labor_program_type","id"],["ref.grade_salary_matrix","grade_id","ref.pay_grades","id"],["ref.job_levels","echelon_id","master.echelons","id"],["ref.job_levels","max_grade_id","ref.pay_grades","id"],["ref.job_levels","min_grade_id","ref.pay_grades","id"],["ref.leave_payroll_rules","leave_type_id","bmis.ref_leave_types","id"],["ref.monthly_component_configs","salary_component_id","ref.salary_components","id"],["ref.office_job_levels","grade_from_id","ref.pay_grades","id"],["ref.office_job_levels","grade_to_id","ref.pay_grades","id"],["ref.office_job_levels","job_level_id","ref.job_levels","id"],["ref.office_job_levels","office_id","master.offices","id"],["ref.office_level_component_amounts","grade_id","ref.pay_grades","id"],["ref.office_level_component_amounts","office_job_level_id","ref.office_job_levels","id"],["ref.office_level_component_amounts","salary_component_id","ref.salary_components","id"],["ref.pay_grades","civil_service_rank_id","master.civil_service_ranks","id"],["ref.pay_grades","next_grade_id","ref.pay_grades","id"],["ref.pay_scheme_employment_types","employment_type_id","master.employment_types","id"],["ref.pay_scheme_employment_types","pay_scheme_id","ref.pay_schemes","id"],["ref.position_job_levels","job_level_id","ref.job_levels","id"],["ref.position_job_levels","position_id","master.positions","id"],["ref.salary_component_eligibilities","salary_component_id","ref.salary_components","id"],["ref.salary_component_rules","salary_component_id","ref.salary_components","id"],["ref.salary_components","category_id","ref.salary_component_categories","id"],["ref.work_injury_office_tiers","office_id","master.offices","id"],["payroll.attendance_summaries","employee_id","master.employees","id"],["payroll.attendance_summaries","payroll_period_id","payroll.payroll_periods","id"],["payroll.employee_bpjs_memberships","employee_id","master.employees","id"],["payroll.employee_bpjs_memberships","membership_identifier_id","master.person_identifiers","id"],["payroll.employee_bpjs_memberships","program_type_id","ref.bpjs_labor_program_type","id"],["payroll.employee_component_assignments","employee_id","master.employees","id"],["payroll.employee_component_assignments","salary_component_id","ref.salary_components","id"],["payroll.employee_contracts","employee_id","master.employees","id"],["payroll.employee_contracts","employment_type_id","master.employment_types","id"],["payroll.employee_dependent_history","employee_id","master.employees","id"],["payroll.employee_dependent_history","family_member_id","master.family_members","id"],["payroll.employee_family_allowance_status","employee_id","master.employees","id"],["payroll.employee_family_allowance_status","spouse_employee_id","master.employees","id"],["payroll.employee_grade_level_assignments","employee_id","master.employees","id"],["payroll.employee_grade_level_assignments","grade_id","ref.pay_grades","id"],["payroll.employee_grade_level_assignments","job_level_id","ref.job_levels","id"],["payroll.employee_grade_level_assignments","office_id","master.offices","id"],["payroll.employee_loan_installments","employee_loan_id","payroll.employee_loans","id"],["payroll.employee_loan_installments","payroll_item_line_id","payroll.payroll_item_lines","id"],["payroll.employee_loan_installments","payroll_period_id","payroll.payroll_periods","id"],["payroll.employee_loans","employee_id","master.employees","id"],["payroll.employee_pay_assignments","daily_rate_config_id","ref.daily_rate_configs","id"],["payroll.employee_pay_assignments","employee_id","master.employees","id"],["payroll.employee_pay_assignments","grade_salary_id","ref.grade_salary_matrix","id"],["payroll.employee_pay_assignments","pay_scheme_id","ref.pay_schemes","id"],["payroll.employee_tax_profiles","employee_id","master.employees","id"],["payroll.employee_tax_profiles","nik_identifier_id","master.person_identifiers","id"],["payroll.employee_tax_profiles","npwp_identifier_id","master.person_identifiers","id"],["payroll.employee_tax_profiles","ptkp_category_id","ref.ptkp_categories","id"],["payroll.employee_variable_allowances","employee_id","master.employees","id"],["payroll.employee_variable_allowances","payroll_period_id","payroll.payroll_periods","id"],["payroll.employee_variable_allowances","salary_component_id","ref.salary_components","id"],["payroll.payment_batches","payroll_run_id","payroll.payroll_runs","id"],["payroll.payment_transactions","employee_bank_account_id","master.employee_bank_accounts","id"],["payroll.payment_transactions","payment_batch_id","payroll.payment_batches","id"],["payroll.payment_transactions","payroll_item_id","payroll.payroll_items","id"],["payroll.payroll_approvals","approver_user_id","authorize.users","id"],["payroll.payroll_approvals","payroll_run_id","payroll.payroll_runs","id"],["payroll.payroll_item_adjustments","payroll_item_id","payroll.payroll_items","id"],["payroll.payroll_item_adjustments","payroll_item_line_id","payroll.payroll_item_lines","id"],["payroll.payroll_item_lines","payroll_item_id","payroll.payroll_items","id"],["payroll.payroll_item_lines","salary_component_id","ref.salary_components","id"],["payroll.payroll_item_social_security_details","payroll_item_id","payroll.payroll_items","id"],["payroll.payroll_item_social_security_details","program_type_id","ref.bpjs_labor_program_type","id"],["payroll.payroll_item_tax_details","payroll_item_id","payroll.payroll_items","id"],["payroll.payroll_item_tax_details","ptkp_category_id","ref.ptkp_categories","id"],["payroll.payroll_item_tax_details","ter_rate_id","ref.ter_rates","id"],["payroll.payroll_items","assignment_id","master.employment_assignments","id"],["payroll.payroll_items","bank_account_id","master.employee_bank_accounts","id"],["payroll.payroll_items","employee_id","master.employees","id"],["payroll.payroll_items","office_id_snapshot","master.offices","id"],["payroll.payroll_items","payroll_run_id","payroll.payroll_runs","id"],["payroll.payroll_items","reversal_of_item_id","payroll.payroll_items","id"],["payroll.payroll_run_logs","payroll_run_id","payroll.payroll_runs","id"],["payroll.payroll_runs","payroll_period_id","payroll.payroll_periods","id"],["payroll.payroll_runs","scope_office_id","master.offices","id"],["payroll.payroll_trigger_logs","payroll_run_id","payroll.payroll_runs","id"],["payroll.payroll_year_end_settlements","employee_id","master.employees","id"],["payroll.payroll_year_end_settlements","payroll_item_id","payroll.payroll_items","id"],["payroll.payroll_year_end_settlements","payroll_run_id","payroll.payroll_runs","id"],["payroll.payroll_year_end_settlements","ptkp_category_id","ref.ptkp_categories","id"],["payroll.payslip_documents","payslip_id","payroll.payslips","id"],["payroll.payslips","payroll_item_id","payroll.payroll_items","id"],["authorize.users","employee_id","master.employees","id"],["master.employees","person_id","master.people","id"],["master.employees","employment_type_id","master.employment_types","id"],["master.employees","employment_status_id","master.employment_statuses","id"],["master.employees","civil_service_rank_id","master.civil_service_ranks","id"],["master.offices","min_echelon_id","master.echelons","id"],["master.offices","max_echelon_id","master.echelons","id"],["master.positions","echelon_id","master.echelons","id"],["master.employment_assignments","employee_id","master.employees","id"],["master.employment_assignments","position_id","master.positions","id"],["master.employment_assignments","office_id","master.offices","id"],["master.person_identifiers","person_id","master.people","id"],["master.employment_status_histories","employee_id","master.employees","id"],["master.employment_status_histories","new_status_id","master.employment_statuses","id"],["master.family_members","person_id","master.people","id"],["master.employee_bank_accounts","employee_id","master.employees","id"],["bmis.trx_employee_rosters","office_id","master.offices","id"],["bmis.trx_attendances","office_id","master.offices","id"],["bmis.trx_attendances","leave_request_id","bmis.trx_leave_requests","id"],["bmis.trx_overtime_assignments","employee_roster_id","bmis.trx_employee_rosters","id"],["bmis.trx_employee_rosters","employee_id","master.employees","id"],["bmis.trx_attendances","employee_id","master.employees","id"],["bmis.trx_attendances","roster_id","bmis.trx_employee_rosters","id"],["bmis.trx_leave_requests","employee_id","master.employees","id"],["bmis.trx_leave_requests","leave_type_id","bmis.ref_leave_types","id"],["bmis.trx_overtime_assignments","employee_id","master.employees","id"],["bmis.trx_overtime_assignments","attendance_id","bmis.trx_attendances","id"]]};
+</script>
+<script>
+(function () {
+  var D = ERD;
+  var W = 250, RH = 17, HH = 28, PADB = 6, GAPX = 44, GAPY = 24, PAD = 22, TITLE = 40, GAPR = 110;
+  var COLS = { master: 3, bmis: 2, authorize: 1, ref: 5, payroll: 5 };
+  var SUBT = { master: 'data induk pegawai', bmis: 'absensi, cuti, lembur', authorize: 'akun pengguna', ref: 'referensi dan konfigurasi', payroll: 'proses dan hasil payroll' };
+  var T = {}, KEYS = [];
+  D.tables.forEach(function (t) { var k = t.s + '.' + t.n; T[k] = t; KEYS.push(k); });
+  var FKC = {}, OUT = {}, IN = {};
+  D.fks.forEach(function (f) {
+    FKC[f[0] + '|' + f[1]] = f;
+    (OUT[f[0]] = OUT[f[0]] || []).push(f);
+    if (f[0] !== f[2]) (IN[f[2]] = IN[f[2]] || []).push(f);
+  });
+  var state = { all: false, expanded: {}, hidden: {}, pinned: null, hover: null };
+  var pos = {}, bounds = null;
+  var view = { x: 0, y: 0, k: 1 };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function trunc(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function cvar(s) { return 'var(--c-' + s + ')'; }
+
+  /* ---------- layout ---------- */
+  var depthMemo = {};
+  function depth(k, seen) {
+    if (depthMemo[k] != null) return depthMemo[k];
+    seen = seen || {};
+    if (seen[k]) return 0;
+    seen[k] = true;
+    var d = 0;
+    (OUT[k] || []).forEach(function (f) {
+      if (f[2] !== k && T[f[2]].s === T[k].s) d = Math.max(d, 1 + depth(f[2], seen));
+    });
+    delete seen[k];
+    depthMemo[k] = d;
+    return d;
+  }
+  function shownCols(k) {
+    var t = T[k];
+    if (state.all || state.expanded[k]) return t.c;
+    return t.c.filter(function (c) { return c[2] || FKC[k + '|' + c[0]]; });
+  }
+  function boxH(k) {
+    var rows = shownCols(k).length;
+    var more = T[k].c.length - rows;
+    var foot = (state.all ? 0 : (more > 0 || state.expanded[k]) ? RH : 0);
+    return HH + rows * RH + foot + PADB;
+  }
+  function layout() {
+    var blocks = {};
+    D.schemas.forEach(function (s) {
+      var ks = KEYS.filter(function (k) { return T[k].s === s; }).sort(function (a, b) { return depth(a) - depth(b) || (a < b ? -1 : 1); });
+      var n = COLS[s] || 3, colH = [], i;
+      for (i = 0; i < n; i++) colH.push(0);
+      var place = [];
+      ks.forEach(function (k) {
+        var c = 0;
+        for (i = 1; i < n; i++) if (colH[i] < colH[c] - 0.5) c = i;
+        var h = boxH(k);
+        place.push({ k: k, c: c, y: colH[c], h: h });
+        colH[c] += h + GAPY;
+      });
+      blocks[s] = { place: place, w: n * W + (n - 1) * GAPX + 2 * PAD, h: Math.max.apply(null, colH) - GAPY + 2 * PAD + TITLE, n: n };
+    });
+    var m = blocks.master, r = blocks.ref, p = blocks.payroll, b = blocks.bmis, a = blocks.authorize;
+    var rightH = r.h + GAPR * 0.55 + p.h;
+    var leftH = m.h + GAPR * 0.55 + Math.max(b.h, a.h);
+    var total = Math.max(rightH, leftH);
+    blocks.master.x = 0; blocks.master.y = Math.max(0, (total - leftH) / 2);
+    blocks.bmis.x = 0; blocks.bmis.y = blocks.master.y + m.h + GAPR * 0.55;
+    blocks.authorize.x = b.w + GAPR * 0.55; blocks.authorize.y = blocks.bmis.y;
+    var rx = Math.max(m.w, b.w + GAPR * 0.55 + a.w) + GAPR;
+    blocks.ref.x = rx; blocks.ref.y = Math.max(0, (total - rightH) / 2);
+    blocks.payroll.x = rx; blocks.payroll.y = blocks.ref.y + r.h + GAPR * 0.55;
+    pos = {};
+    D.schemas.forEach(function (s) {
+      var bl = blocks[s];
+      bl.place.forEach(function (pl) {
+        pos[pl.k] = { x: bl.x + PAD + pl.c * (W + GAPX), y: bl.y + TITLE + PAD + pl.y, h: pl.h, s: s };
+      });
+    });
+    bounds = { blocks: blocks };
+    return blocks;
+  }
+
+  /* ---------- rendering ---------- */
+  function visible(s) { return !state.hidden[s]; }
+  function rowCenter(k, col) {
+    var rows = shownCols(k), p = pos[k];
+    for (var i = 0; i < rows.length; i++) if (rows[i][0] === col) return p.y + HH + i * RH + RH / 2;
+    return p.y + HH / 2;
+  }
+  function edgePath(f) {
+    var a = f[0], b = f[2], pa = pos[a], pb = pos[b];
+    var y1 = rowCenter(a, f[1]), y2 = rowCenter(b, f[3]), x1, x2, c1, c2, d;
+    if (a === b) {
+      x1 = pa.x + W; x2 = x1; d = 46;
+      return 'M' + x1 + ' ' + y1 + ' C' + (x1 + d) + ' ' + y1 + ' ' + (x2 + d) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+    }
+    if (Math.abs(pa.x - pb.x) < W * 0.5) {
+      x1 = pa.x + W; x2 = pb.x + W; d = 40 + Math.min(Math.abs(y2 - y1) / 5, 90);
+      return 'M' + x1 + ' ' + y1 + ' C' + (x1 + d) + ' ' + y1 + ' ' + (x2 + d) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+    }
+    if (pa.x < pb.x) { x1 = pa.x + W; x2 = pb.x; d = Math.max(40, (x2 - x1) / 2); c1 = x1 + d; c2 = x2 - d; }
+    else { x1 = pa.x; x2 = pb.x + W; d = Math.max(40, (x1 - x2) / 2); c1 = x1 - d; c2 = x2 + d; }
+    return 'M' + x1 + ' ' + y1 + ' C' + c1 + ' ' + y1 + ' ' + c2 + ' ' + y2 + ' ' + x2 + ' ' + y2;
+  }
+  function boxSvg(k) {
+    var t = T[k], p = pos[k], rows = shownCols(k), h = p.h, i, s = '';
+    var more = t.c.length - rows.length;
+    s += '<g class="tb" data-k="' + k + '" style="--c:' + cvar(t.s) + '" transform="translate(' + p.x + ' ' + p.y + ')">';
+    s += '<title>' + esc(k) + '</title>';
+    s += '<rect class="bx" width="' + W + '" height="' + h + '" rx="7"/>';
+    s += '<path class="hd" d="M0 7a7 7 0 0 1 7-7H' + (W - 7) + 'a7 7 0 0 1 7 7V' + HH + 'H0z"/>';
+    s += '<line class="hl" x1="0" x2="' + W + '" y1="' + HH + '" y2="' + HH + '"/>';
+    s += '<text class="tn" x="10" y="18.5">' + esc(trunc(t.n, 29)) + '</text>';
+    for (i = 0; i < rows.length; i++) {
+      var c = rows[i], y = HH + i * RH, isFk = !!FKC[k + '|' + c[0]];
+      if (isFk) s += '<rect class="rowfk" x="1" y="' + y + '" width="' + (W - 2) + '" height="' + RH + '"/>';
+      s += '<text class="tg ' + (c[2] ? 'pk' : 'fk') + '" x="8" y="' + (y + 12) + '">' + (c[2] ? 'PK' : (isFk ? 'FK' : '')) + '</text>';
+      s += '<text class="cn" x="28" y="' + (y + 12) + '">' + esc(trunc(c[0], 21)) + '</text>';
+      s += '<text class="ct" x="' + (W - 8) + '" y="' + (y + 12) + '" text-anchor="end">' + esc(trunc(c[1].replace('timestamptz', 'timestamptz'), 14)) + '</text>';
+    }
+    if (!state.all && (more > 0 || state.expanded[k])) {
+      var fy = HH + rows.length * RH;
+      s += '<g class="mre" data-toggle="' + k + '"><rect x="0" y="' + fy + '" width="' + W + '" height="' + RH + '" fill="transparent"/><text class="more" x="10" y="' + (fy + 12) + '">' +
+        (state.expanded[k] ? '− ringkas kolom' : '+ ' + more + ' kolom lainnya') + '</text></g>';
+    }
+    return s + '</g>';
+  }
+  function render() {
+    var bl = layout(), s = '';
+    D.schemas.forEach(function (sc) {
+      if (!visible(sc)) return;
+      var b = bl[sc], n = b.place.length;
+      s += '<g><rect class="region" x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="16" style="fill:color-mix(in srgb,' + cvar(sc) + ' 5%,transparent);stroke:color-mix(in srgb,' + cvar(sc) + ' 28%,transparent)"/>' +
+        '<text class="rtitle" x="' + (b.x + PAD) + '" y="' + (b.y + 26) + '" style="fill:' + cvar(sc) + '">' + esc(sc) + ' <tspan class="rsub" dx="6">' + n + ' tabel · ' + esc(SUBT[sc] || '') + '</tspan></text></g>';
+    });
+    s += '<g id="edges">';
+    D.fks.forEach(function (f, i) {
+      if (!visible(T[f[0]].s) || !visible(T[f[2]].s)) return;
+      s += '<path class="edge" data-i="' + i + '" marker-start="url(#many)" marker-end="url(#one)" d="' + edgePath(f) + '"/>';
+    });
+    s += '</g><g id="boxes">';
+    KEYS.forEach(function (k) { if (visible(T[k].s)) s += boxSvg(k); });
+    s += '</g>';
+    $('world').innerHTML = s;
+    applyFocus();
+  }
+  function applyFocus() {
+    var F = state.pinned || state.hover, nb = {}, edges = document.querySelectorAll('#edges .edge'), i;
+    if (F) {
+      nb[F] = 1;
+      D.fks.forEach(function (f) { if (f[0] === F) nb[f[2]] = 1; if (f[2] === F) nb[f[0]] = 1; });
+    }
+    for (i = 0; i < edges.length; i++) {
+      var f = D.fks[+edges[i].getAttribute('data-i')], on = F && (f[0] === F || f[2] === F);
+      edges[i].classList.toggle('on', !!on);
+      edges[i].classList.toggle('dim', !!F && !on);
+    }
+    var bx = document.querySelectorAll('#boxes .tb');
+    for (i = 0; i < bx.length; i++) {
+      var k = bx[i].getAttribute('data-k');
+      bx[i].classList.toggle('sel', k === F);
+      bx[i].classList.toggle('nb', !!F && k !== F && !!nb[k]);
+      bx[i].classList.toggle('dim', !!F && !nb[k]);
+    }
+  }
+
+  /* ---------- view ---------- */
+  var cv = $('cv'), stage = $('stage');
+  function apply(anim) {
+    var w = $('world');
+    w.style.transition = anim ? 'transform .3s ease' : 'none';
+    w.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+    var g = $('grid');
+    g.setAttribute('transform', '');
+    var pt = $('dots');
+    pt.setAttribute('patternTransform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
+  }
+  function contentBox() {
+    var bl = bounds.blocks, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    D.schemas.forEach(function (s) {
+      if (!visible(s)) return;
+      var b = bl[s]; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h);
+    });
+    if (x0 > x1) { x0 = 0; y0 = 0; x1 = 800; y1 = 600; }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  function fit(anim) {
+    var cb = contentBox(), cw = stage.clientWidth, ch = stage.clientHeight, m = 24;
+    var k = Math.min((cw - 2 * m) / cb.w, (ch - 2 * m) / cb.h, 1.2);
+    view.k = Math.max(0.05, k);
+    view.x = (cw - cb.w * view.k) / 2 - cb.x * view.k;
+    view.y = (ch - cb.h * view.k) / 2 - cb.y * view.k;
+    apply(anim);
+  }
+  function zoomAt(px, py, f, anim) {
+    var nk = Math.min(2.5, Math.max(0.05, view.k * f)), r = nk / view.k;
+    view.x = px - (px - view.x) * r; view.y = py - (py - view.y) * r; view.k = nk;
+    apply(anim);
+  }
+  function focusOn(k) {
+    var p = pos[k]; if (!p) return;
+    var cw = stage.clientWidth, ch = stage.clientHeight;
+    view.k = Math.max(view.k, 0.85);
+    view.x = cw / 2 - (p.x + W / 2) * view.k;
+    view.y = ch / 2 - (p.y + p.h / 2) * view.k - (window.innerWidth <= 720 ? ch * 0.12 : 0);
+    apply(true);
+  }
+
+  /* pointer interaction */
+  var ptrs = {}, drag = null, pinch = null;
+  function rel(e) { var r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener('pointerdown', function (e) {
+    var p = rel(e);
+    ptrs[e.pointerId] = p;
+    var ids = Object.keys(ptrs);
+    if (ids.length === 2) {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      drag = null;
+    } else if (ids.length === 1) {
+      drag = { x: p.x, y: p.y, vx: view.x, vy: view.y, moved: false, target: e.target };
+    }
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) return;
+    var p = rel(e); ptrs[e.pointerId] = p;
+    var ids = Object.keys(ptrs);
+    if (ids.length >= 2 && pinch) {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch.d > 0) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch.d, false);
+      pinch.d = d;
+    } else if (drag) {
+      var dx = p.x - drag.x, dy = p.y - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 4) { drag.moved = true; cv.classList.add('drag'); }
+      if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; apply(false); }
+    }
+  });
+  function endPtr(e) {
+    if (!ptrs[e.pointerId]) return;
+    delete ptrs[e.pointerId];
+    if (Object.keys(ptrs).length < 2) pinch = null;
+    cv.classList.remove('drag');
+    if (drag && !drag.moved && Object.keys(ptrs).length === 0 && e.type === 'pointerup') clickAt(drag.target);
+    if (Object.keys(ptrs).length === 0) drag = null;
+  }
+  window.addEventListener('pointerup', endPtr);
+  window.addEventListener('pointercancel', endPtr);
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var p = rel(e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    zoomAt(p.x, p.y, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), false);
+  }, { passive: false });
+  cv.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse' || drag) return;
+    var g = e.target.closest && e.target.closest('.tb');
+    var k = g ? g.getAttribute('data-k') : null;
+    if (k !== state.hover) { state.hover = k; if (!state.pinned) applyFocus(); }
+  });
+  cv.addEventListener('pointerleave', function () { if (state.hover) { state.hover = null; if (!state.pinned) applyFocus(); } });
+
+  function clickAt(target) {
+    var tg = target.closest && target.closest('[data-toggle]');
+    if (tg) { var k = tg.getAttribute('data-toggle'); state.expanded[k] = !state.expanded[k]; render(); if (state.pinned) showInfo(state.pinned); return; }
+    var g = target.closest && target.closest('.tb');
+    if (g) { select(g.getAttribute('data-k'), false); } else { select(null); }
+  }
+  function select(k, center) {
+    state.pinned = k; state.hover = null;
+    if (k && state.hidden[T[k].s]) { state.hidden[T[k].s] = false; buildPills(); render(); }
+    applyFocus();
+    showInfo(k);
+    if (center) focusOn(k);
+  }
+  function uniq(arr) { var o = {}, r = []; arr.forEach(function (x) { if (!o[x]) { o[x] = 1; r.push(x); } }); return r; }
+  function showInfo(k) {
+    var el = $('info');
+    if (!k) { el.hidden = true; return; }
+    var t = T[k];
+    var outs = uniq((OUT[k] || []).map(function (f) { return f[2]; })), ins = uniq((IN[k] || []).map(function (f) { return f[0]; }));
+    function chips(a) { return a.length ? '<div class="chips">' + a.map(function (x) { return '<button class="chip" type="button" data-go="' + x + '">' + esc(x === k ? x + ' (self)' : x) + '</button>'; }).join('') + '</div>' : '<span class="nil">Tidak ada</span>'; }
+    var fkCount = t.c.filter(function (c) { return FKC[k + '|' + c[0]]; }).length;
+    el.innerHTML = '<div class="hr"><h2>' + esc(k) + '</h2><button class="x" type="button" data-close="1" aria-label="Tutup">×</button></div>' +
+      '<div class="meta" style="--c:' + cvar(t.s) + '"><span class="dot"></span>' + esc(t.s) + ' · ' + t.c.length + ' kolom · ' + fkCount + ' FK</div>' +
+      (t.d && !/^(ex_|ck_|\w+_check:)/.test(t.d) ? '<p class="ds">' + esc(t.d) + '</p>' : '') +
+      '<h3>Merujuk ke (' + outs.length + ')</h3>' + chips(outs) + '<h3>Dirujuk oleh (' + ins.length + ')</h3>' + chips(ins);
+    el.hidden = false;
+  }
+  $('info').addEventListener('click', function (e) {
+    if (e.target.closest('[data-close]')) { select(null); return; }
+    var b = e.target.closest('[data-go]');
+    if (b) select(b.getAttribute('data-go'), true);
+  });
+
+  /* ---------- toolbar ---------- */
+  function buildPills() {
+    $('pills').innerHTML = D.schemas.map(function (s) {
+      var n = KEYS.filter(function (k) { return T[k].s === s; }).length;
+      return '<button class="pill" type="button" data-s="' + s + '" aria-pressed="' + visible(s) + '" style="--c:' + cvar(s) + '"><span class="dot"></span>' + esc(s) + ' <span class="n">' + n + '</span></button>';
+    }).join('');
+  }
+  $('pills').addEventListener('click', function (e) {
+    var b = e.target.closest('.pill'); if (!b) return;
+    var s = b.getAttribute('data-s');
+    state.hidden[s] = !state.hidden[s];
+    if (state.pinned && state.hidden[T[state.pinned].s]) { state.pinned = null; showInfo(null); }
+    buildPills(); render(); fit(true);
+  });
+  function modeLabel() { $('modeBtn').textContent = state.all ? 'Kolom: semua' : 'Kolom: kunci saja'; $('modeBtn').setAttribute('aria-pressed', state.all); }
+  $('modeBtn').addEventListener('click', function () {
+    state.all = !state.all; modeLabel(); render(); fit(true);
+    if (state.pinned) showInfo(state.pinned);
+  });
+  $('zIn').addEventListener('click', function () { zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25, true); });
+  $('zOut').addEventListener('click', function () { zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 0.8, true); });
+  $('zFit').addEventListener('click', function () { fit(true); });
+
+  var q = $('q'), res = $('results'), hits = [], hi = 0;
+  function renderResults() {
+    var v = q.value.trim().toLowerCase();
+    if (!v) { res.hidden = true; return; }
+    hits = KEYS.filter(function (k) { return k.toLowerCase().indexOf(v) >= 0; }).slice(0, 8);
+    hi = 0;
+    res.innerHTML = hits.length ? hits.map(function (k, i) { return '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-k="' + k + '"><span class="dot" style="--c:' + cvar(T[k].s) + '"></span>' + esc(k) + '</button>'; }).join('') : '<div class="none">Tidak ada tabel yang cocok.</div>';
+    res.hidden = false;
+  }
+  q.addEventListener('input', renderResults);
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && hits[hi]) { select(hits[hi], true); res.hidden = true; q.blur(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(hits.length, 1);
+      Array.prototype.forEach.call(res.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === hi); });
+    }
+  });
+  res.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    select(b.getAttribute('data-k'), true); res.hidden = true; q.value = '';
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.search')) res.hidden = true; });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (e.key === '/' && tag !== 'INPUT') { e.preventDefault(); q.focus(); }
+    if (e.key === 'Escape') { res.hidden = true; if (state.pinned) select(null); }
+  });
+
+  function applyTheme(t) { if (t) document.documentElement.setAttribute('data-theme', t); }
+  try { applyTheme(localStorage.getItem('hris-theme')); } catch (e) {}
+  $('themeBtn').addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    if (!cur) cur = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem('hris-theme', next); } catch (e) {}
+  });
+  var rt;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { fit(false); }, 150); });
+
+  $('sub').textContent = KEYS.length + ' tabel · ' + D.fks.length + ' relasi · ' + D.schemas.length + ' schema';
+  buildPills(); modeLabel(); render();
+  requestAnimationFrame(function () { fit(false); });
+})();
+</script>
+
+</body></html>

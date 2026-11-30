@@ -16,13 +16,11 @@ type Config struct {
 	RedisAddr     string
 	RedisPassword string
 	RedisDB       int
-	// DatabaseURL is a PostgreSQL connection string. It holds the database
-	// password, so it must never be logged.
-	DatabaseURL      string
-	DatabaseMaxConns int32
-	// APIDocsEnabled serves the Scalar reference and the OpenAPI document. It
-	// defaults to on only in development, because the spec maps every endpoint.
-	APIDocsEnabled bool
+	DBHost        string
+	DBPort        string
+	DBUser        string
+	DBPassword    string
+	DBName        string
 }
 
 var allowedEnvs = map[string]bool{
@@ -35,20 +33,32 @@ var allowedEnvs = map[string]bool{
 // calling os.Getenv so tests do not have to mutate the process environment.
 // Every problem is reported at once so a misconfigured deploy fails in one go.
 func Load(getenv func(string) string) (Config, error) {
+	var errs []error
+
 	cfg := Config{
 		Env:           valueOr(getenv("APP_ENV"), "development"),
 		HTTPAddr:      valueOr(getenv("HTTP_ADDR"), ":8080"),
 		RedisAddr:     getenv("REDIS_ADDR"),
 		RedisPassword: getenv("REDIS_PASSWORD"),
+		DBHost:        getenv("DB_HOST"),
+		DBPort:        getenv("DB_PORT"),
+		DBUser:        getenv("DB_USER"),
+		DBPassword:    getenv("DB_PASSWORD"),
+		DBName:        getenv("DB_NAME"),
 	}
 
-	var errs []error
+	// Parse LogLevel dari env ke slog.Level
+	logLevelStr := valueOr(getenv("LOG_LEVEL"), "info")
+	if err := cfg.LogLevel.UnmarshalText([]byte(logLevelStr)); err != nil {
+		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))
+	}
+
+	// Validasi environment
 	if !allowedEnvs[cfg.Env] {
 		errs = append(errs, fmt.Errorf("APP_ENV %q must be development, staging, or production", cfg.Env))
 	}
-	if err := cfg.LogLevel.UnmarshalText([]byte(valueOr(getenv("LOG_LEVEL"), "info"))); err != nil {
-		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))
-	}
+
+	// Redis konfigurasi
 	if cfg.RedisAddr == "" {
 		errs = append(errs, errors.New("REDIS_ADDR is required"))
 	}
@@ -57,27 +67,21 @@ func Load(getenv func(string) string) (Config, error) {
 	if cfg.Env != "development" && cfg.RedisPassword == "" {
 		errs = append(errs, errors.New("REDIS_PASSWORD is required outside development"))
 	}
-	db, err := strconv.Atoi(valueOr(getenv("REDIS_DB"), "0"))
-	if err != nil || db < 0 {
+
+	// REDIS_DB
+	redisDB, err := strconv.Atoi(valueOr(getenv("REDIS_DB"), "0"))
+	if err != nil {
+		errs = append(errs, fmt.Errorf("REDIS_DB: %w", err))
+	} else if redisDB < 0 {
 		errs = append(errs, errors.New("REDIS_DB must be a non-negative integer"))
 	}
-	cfg.RedisDB = db
+	cfg.RedisDB = redisDB
 
-	cfg.DatabaseURL = getenv("DATABASE_URL")
-	if cfg.DatabaseURL == "" {
-		errs = append(errs, errors.New("DATABASE_URL is required"))
+	// DB CONNECTION
+	// Validasi DBHost, DBUser, DBName bukan kosong di production
+	if cfg.Env != "development" && (cfg.DBHost == "" || cfg.DBUser == "" || cfg.DBName == "") {
+		errs = append(errs, errors.New("DB_HOST, DB_USER, and DBName are required outside development"))
 	}
-	maxConns, err := strconv.ParseInt(valueOr(getenv("DATABASE_MAX_CONNS"), "10"), 10, 32)
-	if err != nil || maxConns < 1 {
-		errs = append(errs, errors.New("DATABASE_MAX_CONNS must be a positive integer"))
-	}
-	cfg.DatabaseMaxConns = int32(maxConns)
-
-	docs, err := strconv.ParseBool(valueOr(getenv("API_DOCS_ENABLED"), strconv.FormatBool(cfg.Env == "development")))
-	if err != nil {
-		errs = append(errs, errors.New("API_DOCS_ENABLED must be true or false"))
-	}
-	cfg.APIDocsEnabled = docs
 
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
@@ -90,19 +94,4 @@ func valueOr(v, fallback string) string {
 		return fallback
 	}
 	return v
-}
-
-// MigrationConfig is the validated configuration for the migrate command,
-// which needs only the database.
-type MigrationConfig struct {
-	DatabaseURL string
-}
-
-// LoadMigration builds a MigrationConfig from getenv.
-func LoadMigration(getenv func(string) string) (MigrationConfig, error) {
-	cfg := MigrationConfig{DatabaseURL: getenv("DATABASE_URL")}
-	if cfg.DatabaseURL == "" {
-		return MigrationConfig{}, errors.New("load config: DATABASE_URL is required")
-	}
-	return cfg, nil
 }
