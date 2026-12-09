@@ -32,11 +32,15 @@ func (t Table) projection() string {
 	parts := []string{"id::text AS id"}
 	for _, f := range t.Fields {
 		expr := f.Name
-		switch f.Kind {
-		case KUUID, KDate, KTime, KJSON:
+		if _, ok := t.EnumCasts[f.Name]; ok {
 			expr = f.Name + "::text"
-		case KNum:
-			expr = f.Name + "::float8"
+		} else {
+			switch f.Kind {
+			case KUUID, KDate, KTime, KJSON:
+				expr = f.Name + "::text"
+			case KNum:
+				expr = f.Name + "::float8"
+			}
 		}
 		parts = append(parts, expr+" AS "+f.Name)
 	}
@@ -82,7 +86,7 @@ func scanRows(rows pgx.Rows, t Table) ([]map[string]any, error) {
 }
 
 func (s *Store) List(ctx context.Context, t Table, filters map[string]string) ([]map[string]any, error) {
-	q := "SELECT " + t.projection() + " FROM ref." + t.Name
+	q := "SELECT " + t.projection() + " FROM " + t.qualified()
 	where := []string{}
 	args := []any{}
 	if t.SoftDelete {
@@ -98,7 +102,11 @@ func (s *Store) List(ctx context.Context, t Table, filters map[string]string) ([
 			return nil, fmt.Errorf("%w: %s", errBadParam, name)
 		}
 		args = append(args, v)
-		where = append(where, fmt.Sprintf("%s = $%d", name, len(args)))
+		lhs := name
+		if f.Kind == KText || f.Kind == KJSON {
+			lhs = name + "::text"
+		}
+		where = append(where, fmt.Sprintf("%s = $%d", lhs, len(args)))
 	}
 	if len(where) > 0 {
 		q += " WHERE " + strings.Join(where, " AND ")
@@ -113,7 +121,7 @@ func (s *Store) List(ctx context.Context, t Table, filters map[string]string) ([
 }
 
 func (s *Store) Get(ctx context.Context, t Table, id string) (map[string]any, error) {
-	q := "SELECT " + t.projection() + " FROM ref." + t.Name + " WHERE id = $1"
+	q := "SELECT " + t.projection() + " FROM " + t.qualified() + " WHERE id = $1"
 	if t.SoftDelete {
 		q += " AND deleted_at IS NULL"
 	}
@@ -146,14 +154,14 @@ func (s *Store) Create(ctx context.Context, t Table, body map[string]json.RawMes
 		}
 		args = append(args, v)
 		cols = append(cols, f.Name)
-		vals = append(vals, placeholder(f.Kind, len(args)))
+		vals = append(vals, t.placeholder(f, len(args)))
 	}
-	if t.SoftDelete {
+	if t.SoftDelete || t.CreatedBy {
 		cols = append(cols, "created_by")
 		vals = append(vals, "gen_random_uuid()")
 	}
-	q := fmt.Sprintf("INSERT INTO ref.%s (%s) VALUES (%s) RETURNING %s",
-		t.Name, strings.Join(cols, ", "), strings.Join(vals, ", "), t.projection())
+	q := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s) RETURNING %s",
+		t.qualified(), strings.Join(cols, ", "), strings.Join(vals, ", "), t.projection())
 	return s.one(ctx, t, q, args...)
 }
 
@@ -170,17 +178,20 @@ func (s *Store) Update(ctx context.Context, t Table, id string, body map[string]
 			return nil, fmt.Errorf("%w: %s: %v", errBadBody, f.Name, err)
 		}
 		args = append(args, v)
-		sets = append(sets, f.Name+" = "+placeholder(f.Kind, len(args)))
+		sets = append(sets, f.Name+" = "+t.placeholder(f, len(args)))
 	}
 	if len(sets) == 0 {
 		return nil, errNoFields
 	}
-	if t.SoftDelete {
-		sets = append(sets, "updated_at = now()", "updated_by = gen_random_uuid()")
+	if t.SoftDelete || t.UpdatedAt {
+		sets = append(sets, "updated_at = now()")
+	}
+	if t.SoftDelete || t.UpdatedBy {
+		sets = append(sets, "updated_by = gen_random_uuid()")
 	}
 	args = append(args, id)
-	q := fmt.Sprintf("UPDATE ref.%s SET %s WHERE id = $%d",
-		t.Name, strings.Join(sets, ", "), len(args))
+	q := fmt.Sprintf("UPDATE %s SET %s WHERE id = $%d",
+		t.qualified(), strings.Join(sets, ", "), len(args))
 	if t.SoftDelete {
 		q += " AND deleted_at IS NULL"
 	}
@@ -191,9 +202,9 @@ func (s *Store) Update(ctx context.Context, t Table, id string, body map[string]
 func (s *Store) Delete(ctx context.Context, t Table, id string) error {
 	var q string
 	if t.SoftDelete {
-		q = "UPDATE ref." + t.Name + " SET deleted_at = now(), deleted_by = gen_random_uuid() WHERE id = $1 AND deleted_at IS NULL"
+		q = "UPDATE " + t.qualified() + " SET deleted_at = now(), deleted_by = gen_random_uuid() WHERE id = $1 AND deleted_at IS NULL"
 	} else {
-		q = "DELETE FROM ref." + t.Name + " WHERE id = $1"
+		q = "DELETE FROM " + t.qualified() + " WHERE id = $1"
 	}
 	tag, err := s.db.Pgx.Exec(ctx, q, id)
 	if err == nil && tag.RowsAffected() == 0 {
@@ -217,8 +228,11 @@ func (s *Store) one(ctx context.Context, t Table, q string, args ...any) (map[st
 	return list[0], nil
 }
 
-func placeholder(k Kind, n int) string {
-	switch k {
+func (t Table) placeholder(f Field, n int) string {
+	if cast, ok := t.EnumCasts[f.Name]; ok {
+		return fmt.Sprintf("$%d::%s", n, cast)
+	}
+	switch f.Kind {
 	case KDate:
 		return fmt.Sprintf("$%d::date", n)
 	case KTime:

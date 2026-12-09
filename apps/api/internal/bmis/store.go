@@ -710,3 +710,52 @@ func (s *Store) LockOvertimeAssignment(ctx context.Context, id string) (map[stri
 	}
 	return s.GetOvertimeAssignment(ctx, id)
 }
+
+// AttendanceRecapRow adalah rekap kehadiran seorang karyawan per bulan.
+type AttendanceRecapRow struct {
+	EmployeeID          string `json:"employee_id"`
+	Period              string `json:"period"`
+	OnTime              int    `json:"on_time"`
+	Late                int    `json:"late"`
+	Absent              int    `json:"absent"`
+	Permitted           int    `json:"permitted"`
+	Leave               int    `json:"leave"`
+	LateMinutes         int    `json:"late_minutes"`
+	EarlyLeaveMinutes   int    `json:"early_leave_minutes"`
+	WorkDurationMinutes int    `json:"work_duration_minutes"`
+}
+
+// AttendanceRecap menghitung rekap kehadiran per karyawan pada rentang tanggal.
+func (s *Store) AttendanceRecap(ctx context.Context, from, to string) ([]AttendanceRecapRow, error) {
+	rows, err := s.db.Pgx.Query(ctx, `
+		SELECT employee_id::text,
+		       to_char(attendance_date, 'YYYY-MM'),
+		       count(*) FILTER (WHERE status = 'ON_TIME')::int,
+		       count(*) FILTER (WHERE status = 'LATE')::int,
+		       count(*) FILTER (WHERE status = 'ABSENT')::int,
+		       count(*) FILTER (WHERE status = 'PERMITTED')::int,
+		       count(*) FILTER (WHERE status = 'LEAVE')::int,
+		       COALESCE(sum(late_minutes), 0)::int,
+		       COALESCE(sum(early_leave_minutes), 0)::int,
+		       COALESCE(sum(work_duration_minutes), 0)::int
+		FROM bmis.trx_attendances
+		WHERE attendance_date >= $1::date AND attendance_date < $2::date
+		GROUP BY employee_id, to_char(attendance_date, 'YYYY-MM')
+		ORDER BY employee_id`, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []AttendanceRecapRow
+	for rows.Next() {
+		var row AttendanceRecapRow
+		if err := rows.Scan(&row.EmployeeID, &row.Period, &row.OnTime, &row.Late,
+			&row.Absent, &row.Permitted, &row.Leave, &row.LateMinutes,
+			&row.EarlyLeaveMinutes, &row.WorkDurationMinutes); err != nil {
+			return nil, err
+		}
+		list = append(list, row)
+	}
+	return list, rows.Err()
+}

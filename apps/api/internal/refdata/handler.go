@@ -11,11 +11,20 @@ import (
 )
 
 type Handler struct {
-	store *Store
+	store  *Store
+	tables map[string]Table
 }
 
 func NewHandler(db *database.Pool) *Handler {
-	return &Handler{store: NewStore(db)}
+	return &Handler{store: NewStore(db), tables: tableByName}
+}
+
+func NewMasterHandler(db *database.Pool) *Handler {
+	return &Handler{store: NewStore(db), tables: masterTableByName}
+}
+
+func NewPayrollHandler(db *database.Pool) *Handler {
+	return &Handler{store: NewStore(db), tables: payrollTableByName}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -41,8 +50,8 @@ func respondErr(w http.ResponseWriter, err error) {
 	}
 }
 
-func lookup(r *http.Request) (Table, bool) {
-	t, ok := tableByName[r.PathValue("table")]
+func (h *Handler) lookup(r *http.Request) (Table, bool) {
+	t, ok := h.tables[r.PathValue("table")]
 	return t, ok
 }
 
@@ -61,7 +70,7 @@ func decodeBody(r *http.Request, t Table) (map[string]json.RawMessage, error) {
 
 // List godoc: GET /api/ref/{table}?field=value
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	t, ok := lookup(r)
+	t, ok := h.lookup(r)
 	if !ok {
 		http.Error(w, "unknown table", http.StatusNotFound)
 		return
@@ -82,7 +91,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 // Get godoc: GET /api/ref/{table}/{id}
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
-	t, ok := lookup(r)
+	t, ok := h.lookup(r)
 	if !ok {
 		http.Error(w, "unknown table", http.StatusNotFound)
 		return
@@ -97,7 +106,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 
 // Create godoc: POST /api/ref/{table}
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	t, ok := lookup(r)
+	t, ok := h.lookup(r)
 	if !ok {
 		http.Error(w, "unknown table", http.StatusNotFound)
 		return
@@ -117,7 +126,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 // Update godoc: PUT /api/ref/{table}/{id} (partial)
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
-	t, ok := lookup(r)
+	t, ok := h.lookup(r)
 	if !ok {
 		http.Error(w, "unknown table", http.StatusNotFound)
 		return
@@ -137,7 +146,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 // Delete godoc: DELETE /api/ref/{table}/{id}
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	t, ok := lookup(r)
+	t, ok := h.lookup(r)
 	if !ok {
 		http.Error(w, "unknown table", http.StatusNotFound)
 		return

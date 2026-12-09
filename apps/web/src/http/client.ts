@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { getToken } from '@/features/auth/session'
 import { env } from '@/env'
 import type { components } from './schema.gen'
 
@@ -47,6 +48,7 @@ export class ApiContractError extends Error {
 type RequestOptions = {
   signal?: AbortSignal
   timeoutMs?: number
+  headers?: Record<string, string>
 }
 
 export function getJson<T>(
@@ -67,8 +69,17 @@ export function postJson<T>(
   return requestJson('POST', path, body, schema, options)
 }
 
+/** Sends a bodyless DELETE. A 204 response is valid when `schema` accepts undefined. */
+export function deleteJson<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return requestJson('DELETE', path, undefined, schema, options)
+}
+
 async function requestJson<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
   body: unknown,
   schema: z.ZodType<T>,
@@ -76,20 +87,19 @@ async function requestJson<T>(
 ): Promise<ApiResult<T>> {
   const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
+  const token = getToken()
+  if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`
+  if (method === 'POST') headers['Content-Type'] = 'application/json'
 
   let response: Response
   try {
-    response = await fetch(
-      `${env.VITE_API_ORIGIN}/api${path}`,
-      method === 'GET'
-        ? { method, headers: { Accept: 'application/json' }, signal }
-        : {
-            method,
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-            signal,
-          },
-    )
+    response = await fetch(`${env.VITE_API_ORIGIN}/api${path}`, {
+      method,
+      headers,
+      ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
+      signal,
+    })
   } catch (cause: unknown) {
     // A caller-initiated abort is a cancellation, not a failure; rethrow so
     // the query library can discard it.

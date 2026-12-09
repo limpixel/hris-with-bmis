@@ -21,6 +21,10 @@ type Config struct {
 	DBUser        string
 	DBPassword    string
 	DBName        string
+	// DataEncryptionKey protects NIK, NPWP, and bank account values. The
+	// secure endpoints return 503 when it is empty instead of storing secrets
+	// in plain text.
+	DataEncryptionKey string
 }
 
 var allowedEnvs = map[string]bool{
@@ -36,15 +40,16 @@ func Load(getenv func(string) string) (Config, error) {
 	var errs []error
 
 	cfg := Config{
-		Env:           valueOr(getenv("APP_ENV"), "development"),
-		HTTPAddr:      valueOr(getenv("HTTP_ADDR"), ":8080"),
-		RedisAddr:     getenv("REDIS_ADDR"),
-		RedisPassword: getenv("REDIS_PASSWORD"),
-		DBHost:        getenv("DB_HOST"),
-		DBPort:        getenv("DB_PORT"),
-		DBUser:        getenv("DB_USER"),
-		DBPassword:    getenv("DB_PASSWORD"),
-		DBName:        getenv("DB_NAME"),
+		Env:               valueOr(getenv("APP_ENV"), "development"),
+		HTTPAddr:          valueOr(getenv("HTTP_ADDR"), ":8080"),
+		RedisAddr:         getenv("REDIS_ADDR"),
+		RedisPassword:     getenv("REDIS_PASSWORD"),
+		DBHost:            getenv("DB_HOST"),
+		DBPort:            getenv("DB_PORT"),
+		DBUser:            getenv("DB_USER"),
+		DBPassword:        getenv("DB_PASSWORD"),
+		DBName:            getenv("DB_NAME"),
+		DataEncryptionKey: getenv("DATA_ENCRYPTION_KEY"),
 	}
 
 	// Parse LogLevel dari env ke slog.Level

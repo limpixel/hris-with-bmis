@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -522,6 +523,27 @@ func (h *Handler) LockOvertimeAssignment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
+}
+
+// AttendanceRecap godoc: GET /api/bmis/attendance-recap?period=YYYY-MM
+func (h *Handler) AttendanceRecap(w http.ResponseWriter, r *http.Request) {
+	period := r.URL.Query().Get("period")
+	if period == "" {
+		http.Error(w, "period is required (YYYY-MM)", http.StatusBadRequest)
+		return
+	}
+	start, err := time.Parse("2006-01", period)
+	if err != nil {
+		http.Error(w, "invalid period, expected YYYY-MM", http.StatusBadRequest)
+		return
+	}
+	items, err := h.store.AttendanceRecap(r.Context(),
+		start.Format("2006-01-02"), start.AddDate(0, 1, 0).Format("2006-01-02"))
+	if err != nil {
+		respondErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"period": period, "data": items})
 }
 
 // ========== helpers ==========

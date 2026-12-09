@@ -1,21 +1,15 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 
-import { useFeatureFlag } from '@/features/feature-flags/composables/useFeatureFlag'
-
-const { enabled: bugReportEnabled } = useFeatureFlag('bug_report')
+const route = useRoute()
+const showChrome = computed(() => !route.meta.hideChrome)
 </script>
 
 <template>
-  <header class="app-header">
-    <span class="app-header__brand">HRIS</span>
-    <!-- Links only, no list: pages own the list items on screen. -->
-    <nav class="app-nav" aria-label="Menu utama">
-      <RouterLink to="/">Status sistem</RouterLink>
-      <RouterLink v-if="bugReportEnabled" to="/bug-report">Laporkan bug</RouterLink>
-    </nav>
-  </header>
-  <main class="app-main">
+  
+
+  <main class="app-main" :class="{ 'app-main--bare': !showChrome }">
     <RouterView />
   </main>
 </template>
@@ -41,5 +35,9 @@ const { enabled: bugReportEnabled } = useFeatureFlag('bug_report')
 
 .app-main {
   padding: 1.5rem;
+}
+
+.app-main--bare {
+  padding: 0;
 }
 </style>

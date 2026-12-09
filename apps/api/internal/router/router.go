@@ -14,6 +14,7 @@ import (
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/bmis"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/database"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
+	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/payroll"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/refdata"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/salary_component"
 )
@@ -26,6 +27,7 @@ func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *
 	accessHandler := access.NewHandler(&db)
 	refHandler := refdata.NewHandler(&db)
 	bmisHandler := bmis.NewHandler(&db)
+	payrollHandler := payroll.NewHandler(&db)
 
 	requireAdmin := auth.RequireAdmin(logger, rdb, &db, tokenTTL)
 	admin := func(h http.HandlerFunc) http.Handler { return requireAdmin(h) }
@@ -140,6 +142,9 @@ func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *
 	mux.Handle("POST /api/bmis/overtime-assignments/{id}/verify", admin(bmisHandler.VerifyOvertimeAssignment))
 	mux.Handle("POST /api/bmis/overtime-assignments/{id}/reject", admin(bmisHandler.RejectOvertimeAssignment))
 	mux.Handle("POST /api/bmis/overtime-assignments/{id}/lock", admin(bmisHandler.LockOvertimeAssignment))
+
+	// Payroll calculation endpoint. Only admin can trigger a run calculation.
+	mux.Handle("POST /api/payroll/runs/{id}/calculate", admin(payrollHandler.CalculatePayrollRun))
 
 	// Catch-all: route yang tidak terdaftar
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

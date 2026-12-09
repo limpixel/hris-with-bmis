@@ -21,14 +21,26 @@ type Field struct {
 }
 
 type Table struct {
+	Schema     string
 	Name       string
 	Fields     []Field
 	SoftDelete bool
+	CreatedBy  bool
+	UpdatedBy  bool
+	UpdatedAt  bool
+	EnumCasts  map[string]string
+}
+
+func (t Table) qualified() string {
+	if t.Schema == "" {
+		return "ref." + t.Name
+	}
+	return t.Schema + "." + t.Name
 }
 
 // Tables adalah daftar tabel ref yang dilayani generic CRUD.
 // config_revisions sengaja tidak ada: itu audit log, bukan master data.
-// salary_components/categories/rules juga tidak ada: sudah punya endpoint sendiri.
+// salary_components tidak ada: sudah punya endpoint sendiri.
 var Tables = []Table{
 	{Name: "bpjs_health_rates", SoftDelete: true, Fields: []Field{
 		{"employee_percentage", KNum}, {"company_percentage", KNum}, {"salary_cap", KNum},
@@ -130,15 +142,24 @@ var Tables = []Table{
 		{"tier", KInt}, {"tier_name", KText}, {"rate", KNum}, {"notes", KText},
 		{"effective_from", KDate}, {"effective_to", KDate},
 	}},
+	{Name: "salary_component_categories", SoftDelete: true, Fields: []Field{
+		{"category_code", KText}, {"category_name", KText}, {"notes", KText},
+	}},
+	{Name: "salary_component_rules", SoftDelete: true, Fields: []Field{
+		{"salary_component_id", KUUID}, {"rule_key", KText}, {"rule_value", KText}, {"notes", KText},
+		{"effective_from", KDate}, {"effective_to", KDate},
+	}},
 }
 
-var tableByName = func() map[string]Table {
-	m := make(map[string]Table, len(Tables))
-	for _, t := range Tables {
+func indexTables(tables []Table) map[string]Table {
+	m := make(map[string]Table, len(tables))
+	for _, t := range tables {
 		m[t.Name] = t
 	}
 	return m
-}()
+}
+
+var tableByName = indexTables(Tables)
 
 func (t Table) field(name string) (Field, bool) {
 	for _, f := range t.Fields {

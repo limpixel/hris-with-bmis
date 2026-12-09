@@ -78,7 +78,7 @@ func run() error {
 	}
 
 	tokenTTL := 24 * time.Hour
-srv := httpapi.NewServer(cfg.HTTPAddr, router.New(ctx, rdb, pgPool, logger, tokenTTL), logger)
+	srv := httpapi.NewServer(cfg.HTTPAddr, router.New(ctx, rdb, pgPool, logger, tokenTTL, cfg.DataEncryptionKey), logger)
 	serveErr := make(chan error, 1)
 	go func() {
 		logger.Info("http server listening", "addr", cfg.HTTPAddr, "env", cfg.Env)

@@ -125,9 +125,12 @@ $RECYCLE.BIN/
 # ---------------------------------------------------------------
 .claude/settings.local.json
 /CLAUDE.md
+/apps/api/docs/
 
 # ---------------------------------------------------------------
 # Specs and implementation plans (local only, never committed)
 # ---------------------------------------------------------------
 /spec/
 /tasks/
+
+
