@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { getToken } from '@/features/auth/session'
 import { env } from '@/env'
+import { getToken } from '@/services/session'
 import type { components } from './schema.gen'
 
 const DEFAULT_TIMEOUT_MS = 10_000
@@ -51,6 +51,8 @@ type RequestOptions = {
   headers?: Record<string, string>
 }
 
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+
 export function getJson<T>(
   path: string,
   schema: z.ZodType<T>,
@@ -69,6 +71,16 @@ export function postJson<T>(
   return requestJson('POST', path, body, schema, options)
 }
 
+/** Sends a body as JSON with PUT; used by partial-update endpoints. */
+export function putJson<T>(
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return requestJson('PUT', path, body, schema, options)
+}
+
 /** Sends a bodyless DELETE. A 204 response is valid when `schema` accepts undefined. */
 export function deleteJson<T>(
   path: string,
@@ -79,7 +91,7 @@ export function deleteJson<T>(
 }
 
 async function requestJson<T>(
-  method: 'GET' | 'POST' | 'DELETE',
+  method: Method,
   path: string,
   body: unknown,
   schema: z.ZodType<T>,
@@ -87,17 +99,19 @@ async function requestJson<T>(
 ): Promise<ApiResult<T>> {
   const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
-  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
+
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = getToken()
-  if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`
-  if (method === 'POST') headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+  Object.assign(headers, options.headers)
 
   let response: Response
   try {
     response = await fetch(`${env.VITE_API_ORIGIN}/api${path}`, {
       method,
       headers,
-      ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     })
   } catch (cause: unknown) {
@@ -114,7 +128,7 @@ async function requestJson<T>(
   }
 
   const requestId = response.headers.get('X-Request-ID')
-  const responseBody = await readJson(response)
+  const { body: responseBody, text } = await readBody(response)
 
   if (response.ok) {
     const parsed = schema.safeParse(responseBody)
@@ -124,11 +138,11 @@ async function requestJson<T>(
 
   const parsed = errorEnvelopeSchema.safeParse(responseBody)
   if (!parsed.success) {
-    // Proxies and gateways answer with their own bodies when the API is down.
+    // Some endpoints answer errors as plain text; proxies use their own bodies.
     return failure({
       status: response.status,
       code: clientErrorCodes.unexpectedResponse,
-      message: 'The server returned an unexpected response',
+      message: text.slice(0, 200) || 'The server returned an unexpected response',
       requestId,
     })
   }
@@ -142,13 +156,15 @@ async function requestJson<T>(
   })
 }
 
-async function readJson(response: Response): Promise<unknown> {
+async function readBody(response: Response): Promise<{ body: unknown; text: string }> {
+  const text = await response.text()
+  if (!text) return { body: undefined, text: '' }
   try {
-    return await response.json()
+    return { body: JSON.parse(text) as unknown, text }
   } catch (cause: unknown) {
-    // A non-JSON body is reported through schema validation, which already
-    // knows how to describe a mismatch; anything else is unexpected.
-    if (cause instanceof SyntaxError) return undefined
+    // A non-JSON body is a plain-text error for failed requests and a contract
+    // mismatch for successful ones, where schema validation reports it.
+    if (cause instanceof SyntaxError) return { body: undefined, text }
     throw cause
   }
 }

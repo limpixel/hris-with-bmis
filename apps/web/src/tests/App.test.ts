@@ -18,8 +18,8 @@ async function mountApp() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', component: { template: '<p>home</p>' } },
-      { path: '/bug-report', component: { template: '<p>bug report</p>' } },
+      { path: '/', component: { template: '<p>home</p>' }, meta: { public: true } },
+      { path: '/bug-report', component: { template: '<p>bug report</p>' }, meta: { public: true } },
     ],
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
