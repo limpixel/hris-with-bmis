@@ -88,6 +88,36 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/kepegawaian/JenisReferensi.vue'),
     meta: { requiresAdmin: true, breadcrumbParent: 'Kepegawaian', breadcrumb: 'Jenis & Referensi' },
   },
+  {
+    path: '/kepegawaian/user',
+    name: 'UserManagement',
+    component: () => import('@/pages/kepegawaian/UserManagement.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Kepegawaian', breadcrumb: 'Pengelolaan User' },
+  },
+  {
+    path: '/kepegawaian/role',
+    name: 'RoleManagement',
+    component: () => import('@/pages/kepegawaian/RoleManagement.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Kepegawaian', breadcrumb: 'Pengelolaan Role' },
+  },
+  {
+    path: '/kepegawaian/permission',
+    name: 'PermissionManagement',
+    component: () => import('@/pages/kepegawaian/PermissionManagement.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Kepegawaian', breadcrumb: 'Pengelolaan Permission' },
+  },
+  {
+    path: '/kepegawaian/menu',
+    name: 'MenuManagement',
+    component: () => import('@/pages/kepegawaian/MenuManagement.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Kepegawaian', breadcrumb: 'Pengelolaan Menu' },
+  },
+  {
+    path: '/pengaturan/feature-flag',
+    name: 'FeatureFlagManagement',
+    component: () => import('@/pages/kepegawaian/FeatureFlagManagement.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Feature Flag' },
+  },
   // Modul Presensi
   {
     path: '/presensi/user',
@@ -246,6 +276,66 @@ const routes: RouteRecordRaw[] = [
     name: 'EselonJabatanUbah',
     component: () => import('@/pages/payroll/EselonJabatanForm.vue'),
     meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Ubah Eselon' },
+  },
+  {
+    path: '/payroll/penetapan',
+    name: 'PenetapanGaji',
+    component: () => import('@/pages/payroll/PenetapanGaji.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Penetapan Gaji Pegawai' },
+  },
+  {
+    path: '/payroll/penetapan/tambah',
+    name: 'PenetapanGajiTambah',
+    component: () => import('@/pages/payroll/PenetapanGajiForm.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Tambah Penetapan Gaji' },
+  },
+  {
+    path: '/payroll/penetapan/:id/ubah',
+    name: 'PenetapanGajiUbah',
+    component: () => import('@/pages/payroll/PenetapanGajiForm.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Ubah Penetapan Gaji' },
+  },
+  {
+    path: '/payroll/dashboard',
+    name: 'DashboardPayroll',
+    component: () => import('@/pages/payroll/DashboardPayroll.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Dashboard Payroll' },
+  },
+  {
+    path: '/payroll/referensi',
+    name: 'ReferensiPayroll',
+    component: () => import('@/pages/payroll/ReferensiPayroll.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Referensi Payroll' },
+  },
+  {
+    path: '/payroll/parameter',
+    name: 'ParameterPayroll',
+    component: () => import('@/pages/payroll/ParameterPayroll.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Parameter Perhitungan' },
+  },
+  {
+    path: '/payroll/setup-gaji',
+    name: 'SetupGajiPegawai',
+    component: () => import('@/pages/payroll/SetupGajiPegawai.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Setup Gaji Pegawai' },
+  },
+  {
+    path: '/payroll/pasca-penggajian',
+    name: 'PascaPenggajian',
+    component: () => import('@/pages/payroll/PascaPenggajian.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Pasca Penggajian' },
+  },
+  {
+    path: '/payroll/bmis',
+    name: 'BmisPayroll',
+    component: () => import('@/pages/payroll/BmisPayroll.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Presensi & Cuti BMIS' },
+  },
+  {
+    path: '/payroll/master',
+    name: 'MasterKepegawaian',
+    component: () => import('@/pages/payroll/MasterKepegawaian.vue'),
+    meta: { requiresAdmin: true, breadcrumbParent: 'Payroll', breadcrumb: 'Master Kepegawaian' },
   },
 ];
 

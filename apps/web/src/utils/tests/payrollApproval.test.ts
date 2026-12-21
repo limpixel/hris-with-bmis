@@ -8,6 +8,7 @@ import {
 
 const row: PayrollApproval = {
   id: 'APR-001',
+  employeeId: 'emp-001',
   employeeName: 'Dewi, S.Pd.',
   employeeNumber: '12345',
   type: 'SPKL',
@@ -16,6 +17,8 @@ const row: PayrollApproval = {
   requestDate: '2026-12-08',
   status: 'Menunggu',
   decidedAt: null,
+  decidedBy: null,
+  notes: null,
 };
 
 describe('payroll approval utilities', () => {

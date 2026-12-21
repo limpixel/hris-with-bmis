@@ -1,11 +1,27 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PositionInput } from '../../types/organization';
 import type { AssignmentRow } from '../../types/organizationStore';
 import { assignmentRepository, unitRepository } from '../orgRepositories';
 import { orgApi, OrgApiError } from '../orgApi';
+import { getJson } from '../../http/client';
+
+vi.mock('../../http/client', () => ({
+  getJson: vi.fn(),
+}));
 
 beforeEach(() => {
   localStorage.clear();
+  vi.clearAllMocks();
+  // Mock echelons API
+  (getJson as any).mockResolvedValue({
+    ok: true,
+    data: { data: [
+      { id: 'ESELON-I', code: 'ESELON-I', name: 'Eselon I', sort_order: 1 },
+      { id: 'ESELON-II', code: 'ESELON-II', name: 'Eselon II', sort_order: 2 },
+      { id: 'ESELON-III', code: 'ESELON-III', name: 'Kepala Bagian / Manajer', sort_order: 3 },
+      { id: 'ESELON-IV', code: 'ESELON-IV', name: 'Kepala Sub Bagian / Asisten Manajer', sort_order: 4 },
+    ] },
+  });
 });
 
 async function capturedError(promise: Promise<unknown>): Promise<OrgApiError> {

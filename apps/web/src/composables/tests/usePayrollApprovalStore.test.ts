@@ -1,16 +1,21 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePayrollApprovalStore } from '../usePayrollApprovalStore';
+import { getJson } from '../../http/client';
+
+vi.mock('../../http/client', () => ({
+  getJson: vi.fn(),
+}));
 
 describe('payroll approval store corrupt rows', () => {
   beforeEach(() => {
-    localStorage.clear();
+    vi.clearAllMocks();
   });
 
   it('turns malformed rows into an error instead of crashing', async () => {
-    localStorage.setItem(
-      'bmis_shared_payroll_approval_v1',
-      JSON.stringify([{ id: 'APR-BAD', employeeName: null }]),
-    );
+    (getJson as any).mockResolvedValue({
+      ok: true,
+      data: { data: [{ id: 'APR-BAD', employeeName: null }] },
+    });
 
     const store = usePayrollApprovalStore();
     await store.load(true);

@@ -13,10 +13,13 @@ import (
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/auth"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/bmis"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/database"
+	featureflaghandler "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/handler"
+	featureflagrepo "gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/repository"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/httpapi"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/payroll"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/refdata"
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/salary_component"
+	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/user"
 )
 
 func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *slog.Logger, tokenTTL time.Duration) http.Handler {
@@ -28,6 +31,9 @@ func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *
 	refHandler := refdata.NewHandler(&db)
 	bmisHandler := bmis.NewHandler(&db)
 	payrollHandler := payroll.NewHandler(&db)
+	userHandler := user.NewHandler(logger, user.NewStore(&db))
+	flagRepo := featureflagrepo.New(pgxPool)
+	flagAdminHandler := featureflaghandler.NewAdminHandler(flagRepo.ListAll, flagRepo.Upsert)
 
 	requireAdmin := auth.RequireAdmin(logger, rdb, &db, tokenTTL)
 	admin := func(h http.HandlerFunc) http.Handler { return requireAdmin(h) }
@@ -90,12 +96,32 @@ func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *
 	mux.Handle("POST /api/roles/{id}/permissions", admin(accessHandler.AssignRolePermission))
 	mux.Handle("DELETE /api/roles/{id}/permissions/{permissionId}", admin(accessHandler.RemoveRolePermission))
 
+	// User Management (admin only)
+	mux.Handle("GET /api/users", admin(userHandler.List))
+	mux.Handle("GET /api/users/{id}", admin(userHandler.Get))
+	mux.Handle("POST /api/users", admin(userHandler.Create))
+	mux.Handle("PUT /api/users/{id}", admin(userHandler.Update))
+	mux.Handle("DELETE /api/users/{id}", admin(userHandler.Delete))
+
+	// Feature flags (admin only)
+	mux.Handle("GET /api/admin/feature-flags", admin(flagAdminHandler.List))
+	mux.Handle("POST /api/admin/feature-flags", admin(flagAdminHandler.Upsert))
+	mux.Handle("PUT /api/admin/feature-flags/{key}", admin(flagAdminHandler.Upsert))
+
 	// Ref master data, generic CRUD per table (admin only)
 	mux.Handle("GET /api/ref/{table}", admin(refHandler.List))
 	mux.Handle("GET /api/ref/{table}/{id}", admin(refHandler.Get))
 	mux.Handle("POST /api/ref/{table}", admin(refHandler.Create))
 	mux.Handle("PUT /api/ref/{table}/{id}", admin(refHandler.Update))
 	mux.Handle("DELETE /api/ref/{table}/{id}", admin(refHandler.Delete))
+
+	// Master data (admin only) - serves master.* schema tables
+	masterRefHandler := refdata.NewMasterHandler(&db)
+	mux.Handle("GET /api/master/{table}", admin(masterRefHandler.List))
+	mux.Handle("GET /api/master/{table}/{id}", admin(masterRefHandler.Get))
+	mux.Handle("POST /api/master/{table}", admin(masterRefHandler.Create))
+	mux.Handle("PUT /api/master/{table}/{id}", admin(masterRefHandler.Update))
+	mux.Handle("DELETE /api/master/{table}/{id}", admin(masterRefHandler.Delete))
 
 	// BMIS Management (admin only)
 	// Leave Types
@@ -119,6 +145,7 @@ func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *
 	mux.Handle("POST /api/bmis/attendances/bulk", admin(bmisHandler.CreateAttendancesBulk))
 	mux.Handle("PUT /api/bmis/attendances/{id}", admin(bmisHandler.UpdateAttendance))
 	mux.Handle("DELETE /api/bmis/attendances/{id}", admin(bmisHandler.DeleteAttendance))
+	mux.Handle("GET /api/bmis/attendance-recap", admin(bmisHandler.AttendanceRecap))
 
 	// Leave Requests
 	mux.Handle("GET /api/bmis/leave-requests", admin(bmisHandler.ListLeaveRequests))
@@ -145,6 +172,14 @@ func New(ctx context.Context, rdb *redis.Client, pgxPool *pgxpool.Pool, logger *
 
 	// Payroll calculation endpoint. Only admin can trigger a run calculation.
 	mux.Handle("POST /api/payroll/runs/{id}/calculate", admin(payrollHandler.CalculatePayrollRun))
+
+	// Payroll tables generic CRUD (admin only) - serves payroll.* schema tables
+	payrollRefHandler := refdata.NewPayrollHandler(&db)
+	mux.Handle("GET /api/payroll/{table}", admin(payrollRefHandler.List))
+	mux.Handle("GET /api/payroll/{table}/{id}", admin(payrollRefHandler.Get))
+	mux.Handle("POST /api/payroll/{table}", admin(payrollRefHandler.Create))
+	mux.Handle("PUT /api/payroll/{table}/{id}", admin(payrollRefHandler.Update))
+	mux.Handle("DELETE /api/payroll/{table}/{id}", admin(payrollRefHandler.Delete))
 
 	// Catch-all: route yang tidak terdaftar
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

@@ -20,7 +20,7 @@ const form = reactive<{
   kode: string;
   nama: string;
   urutan: number | string;
-  kategori: 'Struktural' | 'Fungsional' | 'Non-Eselon';
+  kategori: 'Struktural' | 'Fungsional' | 'Non-Eselon' | undefined;
   status: PayrollStatus;
 }>({
   kode: '',

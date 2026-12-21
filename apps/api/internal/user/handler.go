@@ -35,14 +35,20 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	}
 
 	username := r.URL.Query().Get("username")
+	search := strings.TrimSpace(r.URL.Query().Get("search"))
 	status := 0
+	hasStatus := false
 	if s := r.URL.Query().Get("status"); s != "" {
-		if n, err := strconv.Atoi(s); err == nil {
-			status = n
+		n, err := strconv.Atoi(s)
+		if err != nil {
+			http.Error(w, "Invalid status filter", http.StatusBadRequest)
+			return
 		}
+		status = n
+		hasStatus = true
 	}
 
-	users, err := h.store.List(r.Context(), username, status)
+	users, err := h.store.List(r.Context(), username, search, status, hasStatus)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "failed to list users", "err", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
@@ -51,7 +57,14 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	resp := make([]responseUser, len(users))
 	for i, u := range users {
-		resp[i] = responseUser{IdUser: int(u.IdUser), Username: u.Username, Email: ptrStr(u.Email), Status: u.Status}
+		resp[i] = responseUser{
+			IdUser:      int(u.IdUser),
+			Username:    u.Username,
+			Email:       ptrStr(u.Email),
+			Status:      u.Status,
+			IdIdentitas: u.IdIdentitas,
+			IdUserGroup: u.IdUserGroup,
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -86,7 +99,14 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := responseUser{IdUser: int(u.IdUser), Username: u.Username, Email: ptrStr(u.Email), Status: u.Status}
+	resp := responseUser{
+		IdUser:      int(u.IdUser),
+		Username:    u.Username,
+		Email:       ptrStr(u.Email),
+		Status:      u.Status,
+		IdIdentitas: u.IdIdentitas,
+		IdUserGroup: u.IdUserGroup,
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
@@ -110,16 +130,33 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	u.Username = strings.TrimSpace(u.Username)
+	if u.Username == "" || u.Passwd == "" {
+		http.Error(w, "username and passwd are required", http.StatusBadRequest)
+		return
+	}
+
 	// Hash password MD5 sebelum simpan
 	u.Passwd = hashMD5(u.Passwd)
 
 	if err := h.store.Create(r.Context(), &u); err != nil {
 		slog.ErrorContext(r.Context(), "failed to create user", "err", err)
+		if strings.Contains(err.Error(), "23505") {
+			http.Error(w, "username already exists", http.StatusConflict)
+			return
+		}
 		http.Error(w, "Failed to create user", http.StatusInternalServerError)
 		return
 	}
 
-	resp := responseUser{IdUser: int(u.IdUser), Username: u.Username, Email: ptrStr(u.Email), Status: u.Status}
+	resp := responseUser{
+		IdUser:      int(u.IdUser),
+		Username:    u.Username,
+		Email:       ptrStr(u.Email),
+		Status:      u.Status,
+		IdIdentitas: u.IdIdentitas,
+		IdUserGroup: u.IdUserGroup,
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -154,9 +191,30 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if u.Passwd != "" {
+	existing, err := h.store.GetByID(r.Context(), idUser)
+	if err != nil {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
+	if strings.TrimSpace(u.Username) == "" {
+		u.Username = existing.Username
+	}
+	if u.Passwd == "" {
+		u.Passwd = existing.Passwd
+	} else {
 		u.Passwd = hashMD5(u.Passwd)
 	}
+	if u.Email == nil {
+		u.Email = existing.Email
+	}
+	if u.IdUserGroup == 0 {
+		u.IdUserGroup = existing.IdUserGroup
+	}
+	if u.IdIdentitas == "" {
+		u.IdIdentitas = existing.IdIdentitas
+	}
+	u.LastLoginIp = existing.LastLoginIp
+	u.LastLoginDate = existing.LastLoginDate
 
 	u.IdUser = int64(idUser)
 	if err := h.store.Update(r.Context(), &u); err != nil {
@@ -173,7 +231,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := responseUser{IdUser: int(updated.IdUser), Username: updated.Username, Email: ptrStr(updated.Email), Status: updated.Status}
+	resp := responseUser{
+		IdUser:      int(updated.IdUser),
+		Username:    updated.Username,
+		Email:       ptrStr(updated.Email),
+		Status:      updated.Status,
+		IdIdentitas: updated.IdIdentitas,
+		IdUserGroup: updated.IdUserGroup,
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
@@ -210,10 +275,12 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 type responseUser struct {
-	IdUser   int    `json:"id_user"`
-	Username string `json:"username"`
-	Email    string `json:"email"`
-	Status   int    `json:"status"`
+	IdUser      int    `json:"id_user"`
+	Username    string `json:"username"`
+	Email       string `json:"email"`
+	Status      int    `json:"status"`
+	IdIdentitas string `json:"id_identitas"`
+	IdUserGroup int64  `json:"id_user_group"`
 }
 
 func ptrStr(s *string) string {

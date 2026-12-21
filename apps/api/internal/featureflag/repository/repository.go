@@ -4,11 +4,61 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gitlab.com/internship-nusa-tekno-global/human-resource-information-system-2.0/hris/apps/api/internal/featureflag/domain"
 )
+
+// Flag is one feature_flags row for the admin screen.
+type Flag struct {
+	Key         string    `json:"key"`
+	Enabled     bool      `json:"enabled"`
+	Description string    `json:"description"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// ListAll returns every stored flag, including flags not compiled into domain.Known.
+func (r *Repository) ListAll(ctx context.Context) ([]Flag, error) {
+	rows, err := r.db.Query(ctx, "SELECT key, enabled, description, updated_at FROM feature_flags ORDER BY key")
+	if err != nil {
+		return nil, fmt.Errorf("query all feature flags: %w", err)
+	}
+	defer rows.Close()
+
+	var flags []Flag
+	for rows.Next() {
+		var f Flag
+		if err := rows.Scan(&f.Key, &f.Enabled, &f.Description, &f.UpdatedAt); err != nil {
+			return nil, fmt.Errorf("scan feature flag: %w", err)
+		}
+		flags = append(flags, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read all feature flags: %w", err)
+	}
+	return flags, nil
+}
+
+// Upsert inserts a new flag or updates enabled/description of an existing one.
+// An empty description keeps the existing description on update.
+func (r *Repository) Upsert(ctx context.Context, key, description string, enabled bool) (Flag, error) {
+	var f Flag
+	err := r.db.QueryRow(ctx, `
+		INSERT INTO feature_flags (key, enabled, description, updated_at)
+		VALUES ($1, $2, $3, now())
+		ON CONFLICT (key) DO UPDATE SET
+			enabled = EXCLUDED.enabled,
+			description = CASE WHEN EXCLUDED.description <> '' THEN EXCLUDED.description ELSE feature_flags.description END,
+			updated_at = now()
+		RETURNING key, enabled, description, updated_at`, key, enabled, description).
+		Scan(&f.Key, &f.Enabled, &f.Description, &f.UpdatedAt)
+	if err != nil {
+		return Flag{}, fmt.Errorf("upsert feature flag: %w", err)
+	}
+	return f, nil
+}
 
 // Repository reads the feature_flags table.
 type Repository struct {

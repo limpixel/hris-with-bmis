@@ -35,7 +35,7 @@ func NewStore(db *database.Pool) *Store {
 }
 
 // List daftar user dengan filter opsional.
-func (s *Store) List(ctx context.Context, username string, status int) ([]tblUser, error) {
+func (s *Store) List(ctx context.Context, username, search string, status int, hasStatus bool) ([]tblUser, error) {
 	query := "SELECT id_user, username, id_user_group, passwd, email, status, id_identitas, date_added, date_updated, last_login_ip, last_login_date FROM authorize.tbl_user WHERE 1=1"
 	params := []any{}
 
@@ -43,7 +43,12 @@ func (s *Store) List(ctx context.Context, username string, status int) ([]tblUse
 		query += " AND username = $" + strconv.Itoa(len(params)+1)
 		params = append(params, username)
 	}
-	if status != 0 {
+	if search != "" {
+		query += " AND (username ILIKE $" + strconv.Itoa(len(params)+1) + " OR COALESCE(email, '') ILIKE $" + strconv.Itoa(len(params)+2) + ")"
+		like := "%" + search + "%"
+		params = append(params, like, like)
+	}
+	if hasStatus {
 		query += " AND status = $" + strconv.Itoa(len(params)+1)
 		params = append(params, status)
 	}
@@ -81,7 +86,7 @@ func (s *Store) GetByID(ctx context.Context, idUser int) (tblUser, error) {
 
 // Create membuat user baru.
 func (s *Store) Create(ctx context.Context, u *tblUser) error {
-	query := "INSERT INTO authorize.tbl_user (username, passwd, email, status, id_user_group, id_identitas, date_added, date_updated, last_login_ip, last_login_date) VALUES ($1, $2, $3, $4, $5, $6, now(), now(), '', '') RETURNING id_user"
+	query := "INSERT INTO authorize.tbl_user (username, passwd, email, status, id_user_group, id_identitas, date_added, date_updated, last_login_ip, last_login_date) VALUES ($1, $2, $3, $4, $5, $6, now(), now(), '', now()) RETURNING id_user"
 	err := s.db.Pgx.QueryRow(ctx, query, u.Username, u.Passwd, u.Email, u.Status, u.IdUserGroup, u.IdIdentitas).Scan(&u.IdUser)
 	if err != nil {
 		slog.ErrorContext(ctx, "create user failed", "err", err)

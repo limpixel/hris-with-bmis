@@ -97,16 +97,16 @@ for (const rawCorrupt of ['not-json', '{}', 'null']) {
   });
 }
 
-test('admin link is active and the settings accordion is not', async ({ page }) => {
+test('admin link is active inside the settings accordion', async ({ page }) => {
   await loginAs(page, 'admin');
   await openApprovalPage(page);
 
   const link = page.locator('aside').getByRole('link', { name: 'Validasi & Approval' });
   await expect(link).toBeVisible();
   await expect(link).toHaveCSS('color', 'rgb(0, 88, 190)');
-  await expect(
-    page.locator('aside').getByRole('button', { name: 'Pengaturan Payroll' }),
-  ).not.toHaveAttribute('aria-current', 'page');
+  const accordion = page.locator('aside').getByRole('button', { name: 'Pengaturan Payroll' });
+  await expect(accordion).toHaveAttribute('aria-current', 'page');
+  await expect(accordion).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('employee cannot see the link or open the page', async ({ page }) => {

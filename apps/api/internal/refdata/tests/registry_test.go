@@ -9,12 +9,21 @@ import (
 func TestSchemaRegistries(t *testing.T) {
 	t.Parallel()
 
+	if got, want := len(refdata.Tables), 26; got != want {
+		t.Fatalf("Tables = %d, want %d", got, want)
+	}
 	if got, want := len(refdata.MasterTables), 13; got != want {
 		t.Fatalf("MasterTables = %d, want %d", got, want)
 	}
 	if got, want := len(refdata.PayrollTables), 27; got != want {
 		t.Fatalf("PayrollTables = %d, want %d", got, want)
 	}
+	if _, ok := tableByNameForTest(refdata.Tables)["payroll_approvals"]; !ok {
+		t.Error("payroll_approvals must be exposed by generic ref CRUD")
+	}
+	assertUniqueTableNames(t, "Tables", refdata.Tables)
+	assertUniqueTableNames(t, "MasterTables", refdata.MasterTables)
+	assertUniqueTableNames(t, "PayrollTables", refdata.PayrollTables)
 
 	for _, table := range refdata.MasterTables {
 		if table.Schema != "master" {
@@ -48,6 +57,28 @@ func TestSchemaRegistries(t *testing.T) {
 	}
 	for _, table := range refdata.PayrollTables {
 		assertNoSystemColumns(t, table)
+	}
+}
+
+func tableByNameForTest(tables []refdata.Table) map[string]refdata.Table {
+	m := make(map[string]refdata.Table, len(tables))
+	for _, table := range tables {
+		m[table.Name] = table
+	}
+	return m
+}
+
+func assertUniqueTableNames(t *testing.T, label string, tables []refdata.Table) {
+	t.Helper()
+	seen := map[string]bool{}
+	for _, table := range tables {
+		if table.Name == "" {
+			t.Errorf("%s contains a table without name", label)
+		}
+		if seen[table.Name] {
+			t.Errorf("%s contains duplicate table %s", label, table.Name)
+		}
+		seen[table.Name] = true
 	}
 }
 

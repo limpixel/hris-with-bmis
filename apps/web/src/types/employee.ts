@@ -161,3 +161,65 @@ export interface EmployeeUser {
   email: string;
   nip: string;
 }
+
+export interface User {
+  id_user: number;
+  username: string;
+  email: string | null;
+  status: number;
+  id_identitas: string;
+  id_user_group?: number;
+  passwd?: string;
+}
+
+export interface UserListItem {
+  id_user: number;
+  username: string;
+  email: string | null;
+  status: number;
+  id_identitas?: string;
+  id_user_group?: number;
+}
+
+export interface UserPage {
+  data: UserListItem[];
+  total: number;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  guard_name: string;
+}
+
+export interface RoleListItem {
+  id: number;
+  name: string;
+  guard_name: string;
+}
+
+export interface RolePage {
+  data: RoleListItem[];
+  total: number;
+}
+
+export interface Permission {
+  id: number;
+  name: string;
+  guard_name: string;
+}
+
+export interface PermissionListItem {
+  id: number;
+  name: string;
+  guard_name: string;
+}
+
+export interface PermissionPage {
+  data: PermissionListItem[];
+  total: number;
+}
+
+export interface UserReferences {
+  statuses: { id: string; name: string }[];
+}

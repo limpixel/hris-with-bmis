@@ -9,11 +9,13 @@ const props = withDefaults(
     submitText?: string;
     cancelText?: string;
     isSubmitting?: boolean;
+    novalidate?: boolean;
   }>(),
   {
     submitText: 'Simpan',
     cancelText: 'Batal',
     isSubmitting: false,
+    novalidate: false,
   },
 );
 
@@ -79,7 +81,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <form @submit.prevent="emit('submit')">
+        <form :novalidate="novalidate" @submit.prevent="emit('submit')">
           <div class="p-5 grid gap-4 sm:grid-cols-2">
             <slot />
           </div>

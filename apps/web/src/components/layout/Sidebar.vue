@@ -19,7 +19,13 @@ import {
   Building2,
   Tags,
   UserRound,
+  Key,
+  Menu,
+  Shield,
+  Flag,
 } from 'lucide-vue-next';
+
+defineOptions({ name: 'AppSidebar' });
 
 const route = useRoute();
 const isRosterOpen = ref(true);
@@ -56,9 +62,19 @@ const isActive = (path: string) => route.path === path;
 const isSubActive = (prefix: string) => route.path.startsWith(prefix);
 const payrollSettingsActive = computed(
   () =>
+    isSubActive('/payroll/validasi-approval') ||
     isSubActive('/payroll/komponen') ||
     isSubActive('/payroll/grade') ||
-    isSubActive('/payroll/eselon'),
+    isSubActive('/payroll/eselon') ||
+    isSubActive('/payroll/penetapan') ||
+    isSubActive('/payroll/dashboard') ||
+    isSubActive('/payroll/referensi') ||
+    isSubActive('/payroll/parameter') ||
+    isSubActive('/payroll/setup-gaji') ||
+    isSubActive('/payroll/pasca-penggajian') ||
+    isSubActive('/payroll/bmis') ||
+    isSubActive('/payroll/master') ||
+    isSubActive('/pengaturan/feature-flag'),
 );
 
 const navItemClass = (active: boolean) =>
@@ -240,6 +256,38 @@ const sectionClass = (isFirst = false) =>
               <Tags :size="14" />
               <span>Jenis &amp; Referensi</span>
             </router-link>
+            <router-link
+              to="/kepegawaian/user"
+              :class="subItemClass(isSubActive('/kepegawaian/user'))"
+              :aria-current="isSubActive('/kepegawaian/user') ? 'page' : undefined"
+            >
+              <Users :size="14" />
+              <span>Pengelolaan User</span>
+            </router-link>
+            <router-link
+              to="/kepegawaian/role"
+              :class="subItemClass(isSubActive('/kepegawaian/role'))"
+              :aria-current="isSubActive('/kepegawaian/role') ? 'page' : undefined"
+            >
+              <Shield :size="14" />
+              <span>Pengelolaan Role</span>
+            </router-link>
+            <router-link
+              to="/kepegawaian/permission"
+              :class="subItemClass(isSubActive('/kepegawaian/permission'))"
+              :aria-current="isSubActive('/kepegawaian/permission') ? 'page' : undefined"
+            >
+              <Key :size="14" />
+              <span>Pengelolaan Permission</span>
+            </router-link>
+            <router-link
+              to="/kepegawaian/menu"
+              :class="subItemClass(isSubActive('/kepegawaian/menu'))"
+              :aria-current="isSubActive('/kepegawaian/menu') ? 'page' : undefined"
+            >
+              <Menu :size="14" />
+              <span>Pengelolaan Menu</span>
+            </router-link>
           </div>
         </div>
       </section>
@@ -316,16 +364,6 @@ const sectionClass = (isFirst = false) =>
           <span>Monitor Lembur</span>
         </router-link>
 
-        <router-link
-          v-if="isSuperAdmin"
-          to="/payroll/validasi-approval"
-          :class="navItemClass(isSubActive('/payroll/validasi-approval'))"
-          :aria-current="isSubActive('/payroll/validasi-approval') ? 'page' : undefined"
-        >
-          <ClipboardCheck :size="18" />
-          <span>Validasi &amp; Approval</span>
-        </router-link>
-
         <!-- Pengaturan Payroll (Admin: Accordion Dropdown) -->
         <div v-if="isSuperAdmin">
           <button
@@ -346,6 +384,38 @@ const sectionClass = (isFirst = false) =>
           </button>
 
           <div v-show="isPayrollOpen" class="pl-9 pr-2 py-1 space-y-1">
+            <router-link
+              to="/payroll/dashboard"
+              :class="subItemClass(isSubActive('/payroll/dashboard'))"
+              :aria-current="isSubActive('/payroll/dashboard') ? 'page' : undefined"
+            >
+              <LayoutDashboard :size="14" />
+              <span>Dashboard Payroll</span>
+            </router-link>
+            <router-link
+              to="/payroll/master"
+              :class="subItemClass(isSubActive('/payroll/master'))"
+              :aria-current="isSubActive('/payroll/master') ? 'page' : undefined"
+            >
+              <Users :size="14" />
+              <span>Master Kepegawaian</span>
+            </router-link>
+            <router-link
+              to="/payroll/referensi"
+              :class="subItemClass(isSubActive('/payroll/referensi'))"
+              :aria-current="isSubActive('/payroll/referensi') ? 'page' : undefined"
+            >
+              <Tags :size="14" />
+              <span>Referensi Payroll</span>
+            </router-link>
+            <router-link
+              to="/payroll/parameter"
+              :class="subItemClass(isSubActive('/payroll/parameter'))"
+              :aria-current="isSubActive('/payroll/parameter') ? 'page' : undefined"
+            >
+              <Layers :size="14" />
+              <span>Parameter Perhitungan</span>
+            </router-link>
             <router-link
               to="/payroll/komponen"
               :class="subItemClass(isSubActive('/payroll/komponen'))"
@@ -369,6 +439,54 @@ const sectionClass = (isFirst = false) =>
             >
               <Network :size="14" />
               <span>Eselon / Level Jabatan</span>
+            </router-link>
+            <router-link
+              to="/payroll/setup-gaji"
+              :class="subItemClass(isSubActive('/payroll/setup-gaji'))"
+              :aria-current="isSubActive('/payroll/setup-gaji') ? 'page' : undefined"
+            >
+              <Wallet :size="14" />
+              <span>Setup Gaji Pegawai</span>
+            </router-link>
+            <router-link
+              to="/payroll/penetapan"
+              :class="subItemClass(isSubActive('/payroll/penetapan'))"
+              :aria-current="isSubActive('/payroll/penetapan') ? 'page' : undefined"
+            >
+              <Wallet :size="14" />
+              <span>Penetapan Gaji Pegawai</span>
+            </router-link>
+            <router-link
+              to="/payroll/bmis"
+              :class="subItemClass(isSubActive('/payroll/bmis'))"
+              :aria-current="isSubActive('/payroll/bmis') ? 'page' : undefined"
+            >
+              <CalendarDays :size="14" />
+              <span>Presensi &amp; Cuti BMIS</span>
+            </router-link>
+            <router-link
+              to="/payroll/pasca-penggajian"
+              :class="subItemClass(isSubActive('/payroll/pasca-penggajian'))"
+              :aria-current="isSubActive('/payroll/pasca-penggajian') ? 'page' : undefined"
+            >
+              <ClipboardCheck :size="14" />
+              <span>Pasca Penggajian</span>
+            </router-link>
+            <router-link
+              to="/payroll/validasi-approval"
+              :class="subItemClass(isSubActive('/payroll/validasi-approval'))"
+              :aria-current="isSubActive('/payroll/validasi-approval') ? 'page' : undefined"
+            >
+              <ClipboardCheck :size="14" />
+              <span>Validasi &amp; Approval</span>
+            </router-link>
+            <router-link
+              to="/pengaturan/feature-flag"
+              :class="subItemClass(isSubActive('/pengaturan/feature-flag'))"
+              :aria-current="isSubActive('/pengaturan/feature-flag') ? 'page' : undefined"
+            >
+              <Flag :size="14" />
+              <span>Feature Flag</span>
             </router-link>
           </div>
         </div>

@@ -149,6 +149,12 @@ var Tables = []Table{
 		{"salary_component_id", KUUID}, {"rule_key", KText}, {"rule_value", KText}, {"notes", KText},
 		{"effective_from", KDate}, {"effective_to", KDate},
 	}},
+	{Name: "payroll_approvals", SoftDelete: true, Fields: []Field{
+		{"employee_id", KUUID}, {"employee_number", KText}, {"employee_name", KText},
+		{"type", KText}, {"basic_salary", KNum}, {"overtime_hours", KNum},
+		{"request_date", KDate}, {"status", KText}, {"decided_at", KTimestamp},
+		{"decided_by", KUUID}, {"notes", KText},
+	}},
 }
 
 func indexTables(tables []Table) map[string]Table {
