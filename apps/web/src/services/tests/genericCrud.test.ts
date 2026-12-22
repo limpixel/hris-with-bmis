@@ -209,63 +209,63 @@ describe('genericCrud helpers', () => {
 
   it('maps master rows into readable lookup options', () => {
     expect(toCrudOption({ id: '1', code: 'PNS', name: 'Pegawai Negeri Sipil' })).toEqual({
-      value: '1',
+      value: 'PNS - Pegawai Negeri Sipil',
       label: 'PNS - Pegawai Negeri Sipil',
     });
     expect(toCrudOption({ id: '2', code: 'III/a', rank_name: 'Penata Muda' })).toEqual({
-      value: '2',
+      value: 'III/a - Penata Muda',
       label: 'III/a - Penata Muda',
     });
     expect(toCrudOption({ id: '3', name: 'Tanpa Kode' })).toEqual({
-      value: '3',
+      value: 'Tanpa Kode',
       label: 'Tanpa Kode',
     });
     expect(toCrudOption({ id: '4', grade_code: 'G1', grade_name: 'Grade 1' })).toEqual({
-      value: '4',
+      value: 'G1 - Grade 1',
       label: 'G1 - Grade 1',
     });
     expect(toCrudOption({ id: '5', level_code: 'L1', level_name: 'Level 1' })).toEqual({
-      value: '5',
+      value: 'L1 - Level 1',
       label: 'L1 - Level 1',
     });
     expect(toCrudOption({ id: '6', office_code: 'KTR', name: 'Kantor Pusat' })).toEqual({
-      value: '6',
+      value: 'KTR - Kantor Pusat',
       label: 'KTR - Kantor Pusat',
     });
     expect(toCrudOption({ id: '7', employee_number: 'EMP001' })).toEqual({
-      value: '7',
+      value: 'EMP001',
       label: 'EMP001',
     });
     expect(toCrudOption({ id: '8', employee_number: 'EMP001', full_name: 'Test Employee' })).toEqual({
-      value: '8',
+      value: 'EMP001 - Test Employee',
       label: 'EMP001 - Test Employee',
     });
     expect(toCrudOption({ id: '9', component_code: 'GAJPOK', component_name: 'Gaji Pokok' })).toEqual({
-      value: '9',
+      value: 'GAJPOK - Gaji Pokok',
       label: 'GAJPOK - Gaji Pokok',
     });
     expect(
       toCrudOption({ id: '10', program_code: 'JKK', program_name: 'Jaminan Kecelakaan Kerja' }),
     ).toEqual({
-      value: '10',
+      value: 'JKK - Jaminan Kecelakaan Kerja',
       label: 'JKK - Jaminan Kecelakaan Kerja',
     });
     expect(toCrudOption({ id: '11', period_code: '2026-12' })).toEqual({
-      value: '11',
+      value: '2026-12',
       label: '2026-12',
     });
     expect(toCrudOption({ id: '12', identifier_last4: '1234' })).toEqual({
-      value: '12',
+      value: '1234',
       label: '1234',
     });
     expect(
       toCrudOption({ id: '14', identifier_type_code: 'NIK', identifier_last4: '1001' }),
     ).toEqual({
-      value: '14',
+      value: 'NIK - 1001',
       label: 'NIK - 1001',
     });
     expect(toCrudOption({ id: '13', position_range: 'Head Office - Eselon I' })).toEqual({
-      value: '13',
+      value: 'Head Office - Eselon I',
       label: 'Head Office - Eselon I',
     });
   });
@@ -279,9 +279,10 @@ describe('genericCrud helpers', () => {
         { code: 'X', name: 'Tanpa ID', sort_order: 2 },
       ]),
     ).toEqual([
-      { value: '1', label: 'I/a - Juru Muda' },
-      { value: '2', label: 'III/a - Penata Muda' },
-      { value: '3', label: 'IV/a - Pembina' },
+      { value: 'I/a - Juru Muda', label: 'I/a - Juru Muda' },
+      { value: 'X - Tanpa ID', label: 'X - Tanpa ID' },
+      { value: 'III/a - Penata Muda', label: 'III/a - Penata Muda' },
+      { value: 'IV/a - Pembina', label: 'IV/a - Pembina' },
     ]);
   });
 });

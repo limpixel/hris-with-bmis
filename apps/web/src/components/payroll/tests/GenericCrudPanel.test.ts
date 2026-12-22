@@ -97,7 +97,7 @@ describe('GenericCrudPanel validation', () => {
     expect(postCalls).toHaveLength(1);
     expect(JSON.parse(String(postCalls[0]?.[1]?.body))).toEqual({
       employee_number: 'EMP002',
-      employment_type_id: 'type-1',
+      employment_type_id: 'PNS - Pegawai Negeri Sipil',
     });
   });
 });

@@ -62,9 +62,39 @@ const totalNetPay = computed(() =>
   runs.value.reduce((sum, run) => sum + Number(run.total_net_pay ?? 0), 0),
 );
 
+// Runs that have been calculated/posted (not DRAFT)
 const calculatedRuns = computed(
-  () => runs.value.filter((run) => ['CALCULATED', 'APPROVED', 'LOCKED'].includes(String(run.status ?? '').toUpperCase())).length,
+  () => runs.value.filter((run) => ['CALCULATED', 'APPROVED', 'LOCKED', 'POSTED'].includes(String(run.status ?? '').toUpperCase())).length,
 );
+
+const currentPeriodInfo = computed(() => {
+  const openPeriod = periods.value.find(
+    (p) => String(p.status ?? '') === 'OPEN' || String(p.status ?? '') === 'LOCKED',
+  );
+  const closedPeriods = periods.value.filter(
+    (p) => String(p.status ?? '') === 'CLOSED',
+  );
+  return {
+    openPeriod,
+    closedPeriodsCount: closedPeriods.length,
+  };
+});
+
+function getCurrentPeriodCode(): string {
+  const open = currentPeriodInfo.value.openPeriod;
+  if (open) return open.period_code ?? '';
+  if (currentPeriodInfo.value.closedPeriodsCount > 0) {
+    const lastClosed = periods.value[periods.value.length - 1];
+    return lastClosed.period_code ?? '';
+  }
+  return '';
+}
+
+function getCurrentPeriodStatus(): string {
+  const open = currentPeriodInfo.value.openPeriod;
+  if (open) return 'Aktif';
+  return 'Selesai';
+}
 
 async function load(showError = true) {
   loading.value = true;
@@ -290,7 +320,8 @@ function confirmCalculate() {
         </div>
         <div>
           <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Periode Payroll</p>
-          <p class="text-xl font-bold text-slate-800">{{ periods.length }}</p>
+          <p class="text-xl font-bold text-slate-800">{{ currentPeriodCode }}</p>
+          <p class="text-xs text-slate-400 mt-1">{{ currentPeriodStatus }}</p>
         </div>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex items-center gap-3">

@@ -236,7 +236,7 @@ describe('kontrak konfigurasi CRUD menu payroll', () => {
     );
     const rows = await listCrudRows('/users');
     expect(rows).toEqual([{ id_user: 4, username: 'admin' }]);
-    expect(toCrudOption(rows[0]!)).toEqual({ value: '4', label: 'admin' });
+    expect(toCrudOption(rows[0]!)).toEqual({ value: 'admin', label: 'admin' });
   });
 
   it('semua tab master punya field wajib sehingga form kosong tidak bisa dibuat', () => {

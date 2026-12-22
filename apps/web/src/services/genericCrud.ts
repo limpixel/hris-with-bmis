@@ -212,12 +212,17 @@ export function toCrudOption(row: CrudRow): CrudOption {
     row.component_name_snapshot ??
     row.employee_name_snapshot;
   const label = code && name ? `${code} - ${name}` : String(name ?? code ?? row.id ?? '');
-  return { value: String(row.id ?? row.id_user ?? ''), label };
+  const value = row.id != null && row.id !== '' ? String(row.id) : label;
+  return { value, label };
 }
 
 export function toCrudOptions(rows: CrudRow[], labelFormatter?: (row: CrudRow) => string): CrudOption[] {
   return rows
-    .map((row) => ({ row, option: labelFormatter ? { value: String(row.id ?? ''), label: labelFormatter(row) } : toCrudOption(row) }))
+    .map((row) => {
+      const option = toCrudOption(row);
+      const label = labelFormatter ? labelFormatter(row) : option.label;
+      return { row, option: { value: option.value, label } };
+    })
     .filter(({ option }) => option.value !== '')
     .sort((a, b) => {
       const aOrder = Number(a.row.sort_order);
