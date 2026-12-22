@@ -20,6 +20,7 @@ export interface CrudField {
   hint?: string;
   defaultValue?: string | number | boolean;
   fullWidth?: boolean;
+  labelFormatter?: (row: CrudRow) => string;
 }
 
 export interface CrudColumn {
@@ -164,15 +165,16 @@ export function toCrudOption(row: CrudRow): CrudOption {
     row.grade_code ??
     row.level_code ??
     row.office_code ??
-    row.employee_number;
-  const name = row.name ?? row.rank_name ?? row.grade_name ?? row.level_name ?? row.full_name;
+    row.employee_number ??
+    row.category_code;
+  const name = row.name ?? row.rank_name ?? row.grade_name ?? row.level_name ?? row.full_name ?? row.category_name ?? row.position_range;
   const label = code && name ? `${code} - ${name}` : String(name ?? code ?? row.id ?? '');
   return { value: String(row.id ?? ''), label };
 }
 
-export function toCrudOptions(rows: CrudRow[]): CrudOption[] {
+export function toCrudOptions(rows: CrudRow[], labelFormatter?: (row: CrudRow) => string): CrudOption[] {
   return rows
-    .map((row) => ({ row, option: toCrudOption(row) }))
+    .map((row) => ({ row, option: labelFormatter ? { value: String(row.id ?? ''), label: labelFormatter(row) } : toCrudOption(row) }))
     .filter(({ option }) => option.value !== '')
     .sort((a, b) => {
       const aOrder = Number(a.row.sort_order);

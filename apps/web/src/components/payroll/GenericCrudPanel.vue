@@ -128,7 +128,7 @@ async function loadLookups() {
         const items = await listCrudRows(endpoint);
         lookupOptions.value = {
           ...lookupOptions.value,
-          [field.name]: toCrudOptions(items),
+          [field.name]: toCrudOptions(items, field.labelFormatter),
         };
       } catch (e: unknown) {
         lookupErrors.value = {

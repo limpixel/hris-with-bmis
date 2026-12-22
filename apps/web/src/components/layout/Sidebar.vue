@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   LayoutDashboard,
@@ -28,6 +28,7 @@ import {
 defineOptions({ name: 'AppSidebar' });
 
 const route = useRoute();
+const navRef = ref<HTMLElement | null>(null);
 const isRosterOpen = ref(true);
 const isAttendanceOpen = ref(true);
 const isPayrollOpen = ref(true);
@@ -77,6 +78,26 @@ const payrollSettingsActive = computed(
     isSubActive('/pengaturan/feature-flag'),
 );
 
+const openParentAccordion = () => {
+  if (isSubActive('/presensi')) isAttendanceOpen.value = true;
+  if (isSubActive('/kepegawaian')) isKepegawaianOpen.value = true;
+  if (isSubActive('/roster')) isRosterOpen.value = true;
+  if (payrollSettingsActive.value) isPayrollOpen.value = true;
+};
+
+const scrollToActive = async () => {
+  openParentAccordion();
+  await nextTick();
+  if (!navRef.value) return;
+  const activeEl = navRef.value.querySelector('[aria-current="page"]') as HTMLElement;
+  if (activeEl) {
+    activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+};
+
+onMounted(scrollToActive);
+watch(() => route.path, scrollToActive);
+
 const navItemClass = (active: boolean) =>
   [
     'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors',
@@ -114,7 +135,7 @@ const sectionClass = (isFirst = false) =>
     </div>
 
     <!-- Nav List -->
-    <nav class="flex-1 px-3 py-4 overflow-y-auto" aria-label="Navigasi utama">
+    <nav ref="navRef" class="flex-1 px-3 py-4 overflow-y-auto" aria-label="Navigasi utama">
       <section :class="sectionClass(true)" aria-labelledby="nav-section-utama">
         <h2 id="nav-section-utama" :class="sectionLabelClass">Utama</h2>
 
