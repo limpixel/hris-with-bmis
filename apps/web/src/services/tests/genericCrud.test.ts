@@ -40,6 +40,24 @@ describe('genericCrud requests', () => {
     );
   });
 
+  it('lists rows from paginated endpoints that return items', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(
+        jsonResponse({
+          items: [{ id: '1', full_name: 'Test Employee' }],
+          page: 1,
+          per_page: 20,
+          total: 1,
+        }),
+      ),
+    );
+
+    expect(await listCrudRows('/master/employees')).toEqual([
+      { id: '1', full_name: 'Test Employee' },
+    ]);
+  });
+
   it('creates, updates, deletes, and runs row actions', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
@@ -217,6 +235,38 @@ describe('genericCrud helpers', () => {
     expect(toCrudOption({ id: '7', employee_number: 'EMP001' })).toEqual({
       value: '7',
       label: 'EMP001',
+    });
+    expect(toCrudOption({ id: '8', employee_number: 'EMP001', full_name: 'Test Employee' })).toEqual({
+      value: '8',
+      label: 'EMP001 - Test Employee',
+    });
+    expect(toCrudOption({ id: '9', component_code: 'GAJPOK', component_name: 'Gaji Pokok' })).toEqual({
+      value: '9',
+      label: 'GAJPOK - Gaji Pokok',
+    });
+    expect(
+      toCrudOption({ id: '10', program_code: 'JKK', program_name: 'Jaminan Kecelakaan Kerja' }),
+    ).toEqual({
+      value: '10',
+      label: 'JKK - Jaminan Kecelakaan Kerja',
+    });
+    expect(toCrudOption({ id: '11', period_code: '2026-12' })).toEqual({
+      value: '11',
+      label: '2026-12',
+    });
+    expect(toCrudOption({ id: '12', identifier_last4: '1234' })).toEqual({
+      value: '12',
+      label: '1234',
+    });
+    expect(
+      toCrudOption({ id: '14', identifier_type_code: 'NIK', identifier_last4: '1001' }),
+    ).toEqual({
+      value: '14',
+      label: 'NIK - 1001',
+    });
+    expect(toCrudOption({ id: '13', position_range: 'Head Office - Eselon I' })).toEqual({
+      value: '13',
+      label: 'Head Office - Eselon I',
     });
   });
 

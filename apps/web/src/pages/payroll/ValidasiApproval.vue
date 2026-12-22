@@ -373,10 +373,10 @@ const activityLabel = (item: PayrollApproval) => `${item.type} ${item.status.toL
                   </span>
                 </td>
                 <td class="px-5 py-3.5 text-slate-700 font-medium">
-                  {{ item.type === 'Cuti' ? '-' : formatRupiah(item.basicSalary) }}
+                  {{ formatRupiah(item.basicSalary) }}
                 </td>
                 <td class="px-5 py-3.5 text-slate-600">
-                  {{ item.type === 'Cuti' ? '-' : item.overtimeHours }}
+                  {{ item.overtimeHours }}
                 </td>
                 <td class="px-5 py-3.5 text-slate-600">{{ formatLongDate(item.requestDate) }}</td>
                 <td class="px-5 py-3.5">

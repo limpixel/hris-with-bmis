@@ -13,6 +13,7 @@ import {
 import { usePayrollAssignmentStore } from '../../composables/usePayrollAssignmentStore';
 import { useToast } from '../../composables/useToast';
 import ConfirmDialog from '../../components/payroll/ConfirmDialog.vue';
+import { listCrudRows, toCrudOptions, type CrudOption } from '../../services/genericCrud';
 import type { PayrollAssignment } from '../../types/payroll';
 
 const router = useRouter();
@@ -23,8 +24,29 @@ const searchQuery = ref('');
 const currentPage = ref(1);
 const perPage = 10;
 
+const employeeOptions = ref<CrudOption[]>([]);
+const employeeLabels = computed(
+  () => new Map(employeeOptions.value.map((option) => [option.value, option.label])),
+);
+const employeeLabel = (employeeId: string) => employeeLabels.value.get(employeeId) ?? '-';
+
+const approvalStatusLabels: Record<string, string> = {
+  PENDING: 'Belum Disetujui',
+  APPROVED: 'Disetujui',
+  REJECTED: 'Ditolak',
+};
+
+async function loadEmployees() {
+  try {
+    employeeOptions.value = toCrudOptions(await listCrudRows('/master/employees'));
+  } catch (e: any) {
+    showToast(e.message || 'Gagal memuat daftar pegawai.', 'error');
+  }
+}
+
 onMounted(() => {
   load();
+  loadEmployees();
 });
 
 const filteredList = computed(() => {
@@ -32,7 +54,7 @@ const filteredList = computed(() => {
   return (items.value || []).filter((item) => {
     const matchSearch =
       !q ||
-      item.employeeId.toLowerCase().includes(q) ||
+      employeeLabel(item.employeeId).toLowerCase().includes(q) ||
       (item.sourceReference ?? '').toLowerCase().includes(q);
     return matchSearch;
   });
@@ -121,7 +143,7 @@ const formatCurrency = (value: number | null) => {
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Cari karyawan atau nomor referensi..."
+              placeholder="Cari nama pegawai, NIP, atau referensi..."
               class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#0058BE] transition-colors"
             />
           </div>
@@ -143,12 +165,13 @@ const formatCurrency = (value: number | null) => {
               <th class="px-5 py-3">TARIF JAM</th>
               <th class="px-5 py-3">BERLAKU DARI</th>
               <th class="px-5 py-3">BERLAKU SAMPAI</th>
+              <th class="px-5 py-3">STATUS</th>
               <th class="px-5 py-3 text-right w-24">AKSI</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-if="loading">
-              <td colspan="7" class="px-5 py-8 text-center text-slate-400">
+              <td colspan="8" class="px-5 py-8 text-center text-slate-400">
                 Memuat data penetapan gaji pegawai...
               </td>
             </tr>
@@ -160,7 +183,7 @@ const formatCurrency = (value: number | null) => {
               class="hover:bg-slate-50/80 transition-colors"
             >
               <td class="px-5 py-3.5 font-medium text-slate-900">
-                {{ item.employeeId }}
+                {{ employeeLabel(item.employeeId) }}
                 <span
                   v-if="item.sourceReference"
                   class="block text-[10px] text-slate-400 mt-0.5"
@@ -183,13 +206,28 @@ const formatCurrency = (value: number | null) => {
               <td class="px-5 py-3.5 text-slate-600">
                 {{ item.effectiveTo || '-' }}
               </td>
+              <td class="px-5 py-3.5">
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"
+                  :class="
+                    item.assignmentStatus === 'INACTIVE'
+                      ? 'bg-slate-100 text-slate-600 border-slate-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  "
+                >
+                  {{ item.assignmentStatus === 'INACTIVE' ? 'Nonaktif' : 'Aktif' }}
+                </span>
+                <span class="block text-[10px] text-slate-400 mt-0.5">
+                  {{ approvalStatusLabels[item.approvalStatus ?? 'PENDING'] ?? '-' }}
+                </span>
+              </td>
               <td class="px-5 py-3.5 text-right whitespace-nowrap">
                 <div class="flex items-center justify-end gap-1">
                   <button
                     type="button"
                     @click="router.push(`/payroll/penetapan/${item.id}/ubah`)"
                     class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                    :aria-label="`Ubah Penetapan Gaji ${item.employeeId}`"
+                    :aria-label="`Ubah Penetapan Gaji ${employeeLabel(item.employeeId)}`"
                   >
                     <Pencil :size="15" />
                   </button>
@@ -198,7 +236,7 @@ const formatCurrency = (value: number | null) => {
             </tr>
 
             <tr v-if="!loading && paginatedList.length === 0">
-              <td colspan="7" class="px-5 py-8 text-center text-slate-400">
+              <td colspan="8" class="px-5 py-8 text-center text-slate-400">
                 Tidak ada data penetapan gaji yang sesuai dengan filter.
               </td>
             </tr>

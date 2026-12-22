@@ -10,7 +10,7 @@ describe('payroll approval seed', () => {
     expect(defaultPayrollApprovalSeed.filter((row) => row.status === 'Ditolak')).toHaveLength(2);
   });
 
-  it('gives decided rows a timestamp and cuti rows no salary or overtime', () => {
+  it('gives decided rows a timestamp and cuti rows salary data', () => {
     for (const row of defaultPayrollApprovalSeed) {
       if (row.status === 'Menunggu') {
         expect(row.decidedAt).toBeNull();
@@ -18,7 +18,7 @@ describe('payroll approval seed', () => {
         expect(row.decidedAt).toBeTruthy();
       }
       if (row.type === 'Cuti') {
-        expect(row.basicSalary).toBe(0);
+        expect(row.basicSalary).toBeGreaterThan(0);
         expect(row.overtimeHours).toBe(0);
       }
     }

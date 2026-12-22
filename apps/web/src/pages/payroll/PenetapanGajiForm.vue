@@ -5,7 +5,9 @@ import { usePayrollAssignmentStore } from '../../composables/usePayrollAssignmen
 import { useToast } from '../../composables/useToast';
 import PayrollFormShell from '../../components/payroll/PayrollFormShell.vue';
 import FormField from '../../components/payroll/FormField.vue';
+import SearchableSelect from '../../components/payroll/SearchableSelect.vue';
 import StatusSwitch from '../../components/payroll/StatusSwitch.vue';
+import { listCrudRows, toCrudOptions, type CrudOption } from '../../services/genericCrud';
 import type { PayrollAssignment, PayrollStatus } from '../../types/payroll';
 
 const route = useRoute();
@@ -43,10 +45,10 @@ const form = reactive<{
   dailyRate: null,
   dailyRateConfigId: '',
   salarySource: 'MANUAL',
-  changeType: 'BARU',
+  changeType: 'INITIAL',
   decreeNumber: '',
   decreeDate: null,
-  approvalStatus: 'BELUM_DISETUJUI',
+  approvalStatus: 'PENDING',
   assignmentStatus: 'Aktif',
   sourceReference: '',
   notes: '',
@@ -62,8 +64,59 @@ const errors = reactive<{
 
 const isSubmitting = ref(false);
 
+const optionsLoading = ref(false);
+const employeeOptions = ref<CrudOption[]>([]);
+const paySchemeOptions = ref<CrudOption[]>([]);
+const gradeSalaryOptions = ref<CrudOption[]>([]);
+const dailyRateConfigOptions = ref<CrudOption[]>([]);
+
+const formatRupiah = (value: number) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+  }).format(value);
+
+const selectedEmployeeLabel = computed(
+  () => employeeOptions.value.find((option) => option.value === form.employeeId)?.label ?? '',
+);
+
+async function loadOptions() {
+  optionsLoading.value = true;
+  try {
+    const [employees, schemes, grades, matrices, dailyRates] = await Promise.all([
+      listCrudRows('/master/employees'),
+      listCrudRows('/ref/pay_schemes'),
+      listCrudRows('/ref/pay_grades'),
+      listCrudRows('/ref/grade_salary_matrix'),
+      listCrudRows('/ref/daily_rate_configs'),
+    ]);
+    employeeOptions.value = toCrudOptions(employees);
+    paySchemeOptions.value = toCrudOptions(schemes);
+    const gradeLabels = new Map(
+      grades.map((grade) => [
+        String(grade.id),
+        `${grade.grade_code ?? ''} - ${grade.grade_name ?? ''}`,
+      ]),
+    );
+    gradeSalaryOptions.value = toCrudOptions(matrices, (row) => {
+      const grade = gradeLabels.get(String(row.grade_id)) ?? 'Grade tidak dikenal';
+      const years = row.min_service_years ?? 0;
+      return `${grade} | ${years} thn | ${formatRupiah(Number(row.basic_salary ?? 0))}`;
+    });
+    dailyRateConfigOptions.value = toCrudOptions(dailyRates, (row) => {
+      const divisor = row.divisor_method ?? '-';
+      return row.custom_divisor ? `${divisor} (${row.custom_divisor} hari)` : String(divisor);
+    });
+  } catch (e: any) {
+    showToast(e.message || 'Gagal memuat pilihan data referensi.', 'error');
+  } finally {
+    optionsLoading.value = false;
+  }
+}
+
 onMounted(async () => {
-  await assignmentStore.load();
+  await Promise.all([assignmentStore.load(), loadOptions()]);
 
   if (isEdit.value) {
     const target = assignmentStore.items.value.find((item) => item.id === rawId.value);
@@ -81,15 +134,12 @@ onMounted(async () => {
     form.hourlyRate = target.hourlyRate;
     form.dailyRate = target.dailyRate;
     form.dailyRateConfigId = target.dailyRateConfigId || '';
-    form.salarySource = target.salarySource;
-    form.changeType = target.changeType;
+    form.salarySource = target.salarySource || 'MANUAL';
+    form.changeType = target.changeType || 'INITIAL';
     form.decreeNumber = target.decreeNumber || '';
-    form.decreeDate = target.decreeDate;
-    form.approvalStatus = target.approvalStatus;
-    form.assignmentStatus =
-      target.assignmentStatus === 'Aktif' || target.assignmentStatus === 'Nonaktif'
-        ? target.assignmentStatus
-        : 'Aktif';
+    form.decreeDate = target.decreeDate ?? null;
+    form.approvalStatus = target.approvalStatus || 'PENDING';
+    form.assignmentStatus = target.assignmentStatus === 'INACTIVE' ? 'Nonaktif' : 'Aktif';
     form.sourceReference = target.sourceReference || '';
     form.notes = target.notes || '';
     form.effectiveFrom = target.effectiveFrom;
@@ -104,9 +154,8 @@ const validate = (): boolean => {
 
   let valid = true;
 
-  const cleanEmployeeId = form.employeeId.trim();
-  if (!cleanEmployeeId) {
-    errors.employeeId = 'ID karyawan wajib diisi.';
+  if (!form.employeeId.trim()) {
+    errors.employeeId = 'Pegawai wajib dipilih.';
     valid = false;
   }
 
@@ -123,38 +172,45 @@ const validate = (): boolean => {
   return valid;
 };
 
+const toNullableNumber = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
 const handleSubmit = async () => {
   if (!validate()) return;
 
   isSubmitting.value = true;
   try {
+    const employeeLabel = selectedEmployeeLabel.value || 'pegawai';
     const payload: PayrollAssignment = {
       id: isEdit.value ? rawId.value : '',
       employeeId: form.employeeId.trim(),
       paySchemeId: form.paySchemeId.trim() || null,
       gradeSalaryId: form.gradeSalaryId.trim() || null,
-      baseSalary: form.baseSalary,
-      hourlyRate: form.hourlyRate,
-      dailyRate: form.dailyRate,
+      baseSalary: Number(form.baseSalary),
+      hourlyRate: toNullableNumber(form.hourlyRate),
+      dailyRate: toNullableNumber(form.dailyRate),
       dailyRateConfigId: form.dailyRateConfigId.trim() || null,
       salarySource: form.salarySource,
       changeType: form.changeType,
       decreeNumber: form.decreeNumber.trim() || null,
-      decreeDate: form.decreeDate,
+      decreeDate: form.decreeDate || null,
       approvalStatus: form.approvalStatus,
-      assignmentStatus: form.assignmentStatus,
+      assignmentStatus: form.assignmentStatus === 'Aktif' ? 'ACTIVE' : 'INACTIVE',
       sourceReference: form.sourceReference.trim() || null,
       notes: form.notes.trim() || null,
       effectiveFrom: form.effectiveFrom,
-      effectiveTo: form.effectiveTo,
+      effectiveTo: form.effectiveTo || null,
     };
 
     if (isEdit.value) {
       await assignmentStore.update(rawId.value, payload);
-      showToast(`Penetapan gaji ${payload.employeeId} berhasil diperbarui.`, 'success');
+      showToast(`Penetapan gaji ${employeeLabel} berhasil diperbarui.`, 'success');
     } else {
       await assignmentStore.create(payload);
-      showToast(`Penetapan gaji ${payload.employeeId} berhasil ditambahkan.`, 'success');
+      showToast(`Penetapan gaji ${employeeLabel} berhasil ditambahkan.`, 'success');
     }
 
     router.push('/payroll/penetapan');
@@ -171,7 +227,7 @@ const handleSubmit = async () => {
     :title="isEdit ? 'Ubah Penetapan Gaji' : 'Tambah Penetapan Gaji'"
     :subtitle="
       isEdit
-        ? `Perbarui data gaji pokok dan periode berlaku karyawan ${form.employeeId}.`
+        ? `Perbarui data gaji pokok dan periode berlaku karyawan ${selectedEmployeeLabel || 'terpilih'}.`
         : 'Tambahkan penetapan gaji pokok dan periode efektif bagi karyawan baru.'
     "
     breadcrumb-parent="Penetapan Gaji"
@@ -183,23 +239,31 @@ const handleSubmit = async () => {
     @submit="handleSubmit"
   >
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- ID Karyawan -->
+      <!-- Pegawai -->
       <FormField
         id="penetapan-employee-id"
-        label="ID Karyawan"
+        label="Pegawai"
         :required="true"
-        hint="Contoh: KRY-0001"
+        hint="Pilih karyawan berdasarkan nama atau NIP"
         :error="errors.employeeId"
       >
         <template #default="{ id, hasError }">
           <input
+            v-if="isEdit"
+            :id="id"
+            :value="selectedEmployeeLabel"
+            type="text"
+            disabled
+            class="w-full px-3.5 py-2 text-xs bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
+          />
+          <SearchableSelect
+            v-else
             :id="id"
             v-model="form.employeeId"
-            type="text"
-            placeholder="Masukkan ID karyawan..."
-            :disabled="isEdit"
-            class="w-full px-3.5 py-2 text-xs font-mono bg-white border rounded-xl focus:outline-none focus:border-[#0058BE] transition-colors uppercase disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
-            :class="hasError ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'"
+            :options="employeeOptions"
+            :loading="optionsLoading"
+            placeholder="Cari nama atau NIP pegawai..."
+            :invalid="hasError"
           />
         </template>
       </FormField>
@@ -221,6 +285,62 @@ const handleSubmit = async () => {
             placeholder="Contoh: 5000000"
             class="w-full px-3.5 py-2 text-xs font-mono bg-white border rounded-xl focus:outline-none focus:border-[#0058BE] transition-colors"
             :class="hasError ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'"
+          />
+        </template>
+      </FormField>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Skema Gaji -->
+      <FormField
+        id="penetapan-pay-scheme"
+        label="Skema Gaji"
+        hint="Skema penggajian yang digunakan"
+      >
+        <template #default="{ id, hasError }">
+          <SearchableSelect
+            :id="id"
+            v-model="form.paySchemeId"
+            :options="paySchemeOptions"
+            :loading="optionsLoading"
+            placeholder="Pilih skema gaji..."
+            :invalid="hasError"
+          />
+        </template>
+      </FormField>
+
+      <!-- Matriks Gaji -->
+      <FormField
+        id="penetapan-grade-salary"
+        label="Matriks Gaji"
+        hint="Gaji pokok berdasarkan grade dan masa kerja"
+      >
+        <template #default="{ id, hasError }">
+          <SearchableSelect
+            :id="id"
+            v-model="form.gradeSalaryId"
+            :options="gradeSalaryOptions"
+            :loading="optionsLoading"
+            placeholder="Pilih matriks gaji..."
+            :invalid="hasError"
+          />
+        </template>
+      </FormField>
+
+      <!-- Konfigurasi Tarif Harian -->
+      <FormField
+        id="penetapan-daily-rate-config"
+        label="Konfigurasi Tarif Harian"
+        hint="Dasar pembagi tarif harian"
+      >
+        <template #default="{ id, hasError }">
+          <SearchableSelect
+            :id="id"
+            v-model="form.dailyRateConfigId"
+            :options="dailyRateConfigOptions"
+            :loading="optionsLoading"
+            placeholder="Pilih konfigurasi tarif..."
+            :invalid="hasError"
           />
         </template>
       </FormField>
@@ -278,15 +398,15 @@ const handleSubmit = async () => {
             class="w-full px-3.5 py-2 text-xs bg-white border rounded-xl focus:outline-none focus:border-[#0058BE] text-slate-700 cursor-pointer"
             :class="hasError ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'"
           >
+            <option value="GRADE_MATRIX">Matriks Gaji</option>
+            <option value="CONTRACT">Kontrak</option>
             <option value="MANUAL">Manual</option>
-            <option value="MATRIX">Matriks Gaji</option>
-            <option value="DECREE">Surat Keputusan</option>
           </select>
         </template>
       </FormField>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <!-- Tipe Perubahan -->
       <FormField
         id="penetapan-change-type"
@@ -300,10 +420,11 @@ const handleSubmit = async () => {
             class="w-full px-3.5 py-2 text-xs bg-white border rounded-xl focus:outline-none focus:border-[#0058BE] text-slate-700 cursor-pointer"
             :class="hasError ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'"
           >
-            <option value="BARU">Baru</option>
-            <option value="NAIK">Naik Gaji</option>
-            <option value="TURUN">Turun Gaji</option>
-            <option value="PINDAH">Pindah Grade</option>
+            <option value="INITIAL">Awal</option>
+            <option value="PERIODIC_INCREASE">Kenaikan Berkala</option>
+            <option value="PROMOTION">Promosi</option>
+            <option value="ADJUSTMENT">Penyesuaian</option>
+            <option value="CORRECTION">Koreksi</option>
           </select>
         </template>
       </FormField>
@@ -321,28 +442,9 @@ const handleSubmit = async () => {
             class="w-full px-3.5 py-2 text-xs bg-white border rounded-xl focus:outline-none focus:border-[#0058BE] text-slate-700 cursor-pointer"
             :class="hasError ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'"
           >
-            <option value="BELUM_DISETUJUI">Belum Disetujui</option>
-            <option value="DISETUJUI">Disetujui</option>
-            <option value="DITOLAK">Ditolak</option>
-          </select>
-        </template>
-      </FormField>
-
-      <!-- Status Penugasan -->
-      <FormField
-        id="penetapan-assignment-status"
-        label="Status Penugasan"
-        :required="true"
-      >
-        <template #default="{ id, hasError }">
-          <select
-            :id="id"
-            v-model="form.assignmentStatus"
-            class="w-full px-3.5 py-2 text-xs bg-white border rounded-xl focus:outline-none focus:border-[#0058BE] text-slate-700 cursor-pointer"
-            :class="hasError ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'"
-          >
-            <option value="AKTIF">Aktif</option>
-            <option value="NONAKTIF">Nonaktif</option>
+            <option value="PENDING">Belum Disetujui</option>
+            <option value="APPROVED">Disetujui</option>
+            <option value="REJECTED">Ditolak</option>
           </select>
         </template>
       </FormField>

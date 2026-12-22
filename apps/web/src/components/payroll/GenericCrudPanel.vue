@@ -166,7 +166,11 @@ const filteredRows = computed(() => {
     ? props.config.searchFields
     : props.config.columns.map((column) => column.name);
   return rows.value.filter((row) =>
-    fields.some((name) => String(row[name] ?? '').toLowerCase().includes(q)),
+    fields.some((name) => {
+      if (String(row[name] ?? '').toLowerCase().includes(q)) return true;
+      const column = props.config.columns.find((item) => item.name === name);
+      return column ? cellValue(row, column).toLowerCase().includes(q) : false;
+    }),
   );
 });
 

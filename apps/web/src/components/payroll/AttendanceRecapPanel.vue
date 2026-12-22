@@ -6,6 +6,8 @@ import { getJson } from '../../http/client';
 
 const rowSchema = z.object({
   employee_id: z.string(),
+  employee_name: z.string().nullable().optional(),
+  employee_number: z.string().nullable().optional(),
   period: z.string(),
   on_time: z.number(),
   late: z.number(),
@@ -53,9 +55,18 @@ async function load() {
 
 onMounted(load);
 
+const employeeLabel = (row: RecapRow) => row.employee_name || '-';
+const employeeNumber = (row: RecapRow) => row.employee_number || '-';
+
 const filteredRows = () => {
   const q = search.value.trim().toLowerCase();
-  return q ? rows.value.filter((row) => row.employee_id.toLowerCase().includes(q)) : rows.value;
+  return q
+    ? rows.value.filter(
+        (row) =>
+          employeeLabel(row).toLowerCase().includes(q) ||
+          employeeNumber(row).toLowerCase().includes(q),
+      )
+    : rows.value;
 };
 </script>
 
@@ -92,8 +103,8 @@ const filteredRows = () => {
         <input
           v-model="search"
           type="text"
-          aria-label="Cari ID pegawai"
-          placeholder="Cari ID pegawai..."
+          aria-label="Cari nama atau NIP pegawai"
+          placeholder="Cari nama atau NIP pegawai..."
           class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#0058BE]"
         />
       </div>
@@ -117,7 +128,7 @@ const filteredRows = () => {
       <table class="w-full text-left text-xs border-collapse">
         <thead>
           <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200 text-[11px]">
-            <th class="px-5 py-3">ID Pegawai</th>
+            <th class="px-5 py-3">Pegawai</th>
             <th class="px-5 py-3">Periode</th>
             <th class="px-5 py-3">On Time</th>
             <th class="px-5 py-3">Terlambat</th>
@@ -134,7 +145,10 @@ const filteredRows = () => {
           </tr>
           <template v-else>
             <tr v-for="row in filteredRows()" :key="row.employee_id" class="hover:bg-slate-50/80">
-              <td class="px-5 py-3.5 font-mono text-slate-800">{{ row.employee_id }}</td>
+              <td class="px-5 py-3.5 text-slate-800">
+                <div class="font-semibold">{{ employeeLabel(row) }}</div>
+                <div class="text-[11px] text-slate-400 font-mono">{{ employeeNumber(row) }}</div>
+              </td>
               <td class="px-5 py-3.5 text-slate-700">{{ row.period }}</td>
               <td class="px-5 py-3.5 text-emerald-700 font-semibold">{{ row.on_time }}</td>
               <td class="px-5 py-3.5 text-amber-700 font-semibold">{{ row.late }}</td>

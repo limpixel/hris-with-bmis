@@ -35,8 +35,8 @@ test('admin sees approval summary, table, and activity', async ({ page }) => {
   await expect(andi.getByText('Menunggu')).toBeVisible();
 
   const citra = page.locator('tbody tr', { hasText: 'Citra Dewi' });
-  await expect(citra.getByRole('cell').nth(3)).toHaveText('-');
-  await expect(citra.getByRole('cell').nth(4)).toHaveText('-');
+  await expect(citra.getByRole('cell').nth(3)).toHaveText('Rp 8.500.000');
+  await expect(citra.getByRole('cell').nth(4)).toHaveText('0');
   await expect(citra.getByText('Disetujui')).toBeVisible();
 
   await expect(page.getByTestId('activity-item')).toHaveCount(3);

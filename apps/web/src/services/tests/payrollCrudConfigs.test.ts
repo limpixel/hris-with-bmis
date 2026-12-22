@@ -13,6 +13,7 @@ import {
   deleteCrudRow,
   fieldPayload,
   listCrudRows,
+  toCrudOption,
   updateCrudRow,
   type CrudField,
   type CrudTab,
@@ -51,6 +52,7 @@ function sampleValue(field: CrudField): string | number | boolean {
     case 'json':
       return '{"x":1}';
     case 'select':
+      if (field.valueType === 'number') return 1;
       return field.options?.[0]?.value ?? 'OPTION';
     case 'uuid':
       return '11111111-1111-1111-1111-111111111111';
@@ -113,7 +115,7 @@ describe('kontrak konfigurasi CRUD menu payroll', () => {
         }
         if (field.optionsEndpoint) {
           expect(field.optionsEndpoint, `${name}: endpoint opsi ${field.name}`).toMatch(
-            /^\/(?:ref|master|payroll|bmis)\/[a-z0-9_-]+$/,
+            /^\/(?:(?:ref|master|payroll|bmis)\/[a-z0-9_-]+|salary-components|users)$/,
           );
         }
       }
@@ -183,7 +185,7 @@ describe('kontrak konfigurasi CRUD menu payroll', () => {
     });
     expect(fields.job_level_id).toMatchObject({
       type: 'select',
-      optionsEndpoint: '/master/echelons',
+      optionsEndpoint: '/ref/job_levels',
       required: true,
     });
     expect(fields.office_id).toMatchObject({
@@ -191,6 +193,50 @@ describe('kontrak konfigurasi CRUD menu payroll', () => {
       optionsEndpoint: '/master/offices',
       required: true,
     });
+  });
+
+  it('tab setup gaji tidak menampilkan ID mentah: semua referensi berupa pilihan nama', () => {
+    for (const tab of setupGajiTabs) {
+      for (const field of tab.config.fields) {
+        const where = `${tab.label}: ${field.name}`;
+        expect(field.type, where).not.toBe('uuid');
+        expect(field.label, where).not.toMatch(/\bID\b|\(UUID\)/);
+        if (field.name.endsWith('_id')) {
+          expect(field.type, where).toBe('select');
+          expect(Boolean(field.optionsEndpoint || field.options?.length), where).toBe(true);
+        }
+      }
+      for (const column of tab.config.columns) {
+        expect(column.label, `${tab.label}: ${column.name}`).not.toMatch(/\bID\b|\(UUID\)/);
+      }
+    }
+  });
+
+  it('tab pasca penggajian dan BMIS tidak menampilkan ID mentah: semua referensi berupa pilihan nama', () => {
+    for (const tab of [...pascaTabs, ...bmisTabs]) {
+      for (const field of tab.config.fields) {
+        const where = `${tab.label}: ${field.name}`;
+        expect(field.type, where).not.toBe('uuid');
+        expect(field.label, where).not.toMatch(/\bID\b|\(UUID\)/);
+        if (field.name.endsWith('_id')) {
+          expect(field.type, where).toBe('select');
+          expect(Boolean(field.optionsEndpoint || field.options?.length), where).toBe(true);
+        }
+      }
+      for (const column of tab.config.columns) {
+        expect(column.label, `${tab.label}: ${column.name}`).not.toMatch(/\bID\b|\(UUID\)/);
+      }
+    }
+  });
+
+  it('membaca daftar user berbentuk array dan memakai username sebagai label', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([{ id_user: 4, username: 'admin' }])),
+    );
+    const rows = await listCrudRows('/users');
+    expect(rows).toEqual([{ id_user: 4, username: 'admin' }]);
+    expect(toCrudOption(rows[0]!)).toEqual({ value: '4', label: 'admin' });
   });
 
   it('semua tab master punya field wajib sehingga form kosong tidak bisa dibuat', () => {

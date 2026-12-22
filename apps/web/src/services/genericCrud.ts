@@ -21,6 +21,8 @@ export interface CrudField {
   defaultValue?: string | number | boolean;
   fullWidth?: boolean;
   labelFormatter?: (row: CrudRow) => string;
+  /** Kirim nilai opsi select sebagai number (mis. approver_user_id). */
+  valueType?: 'number';
 }
 
 export interface CrudColumn {
@@ -57,7 +59,16 @@ export interface CrudTab {
 }
 
 const crudRowSchema = z.record(z.string(), z.unknown());
-const crudListSchema = z.object({ data: z.array(crudRowSchema).nullable() });
+const crudListSchema = z.union([
+  z.array(crudRowSchema),
+  z.object({
+    data: z.array(crudRowSchema).nullable().optional(),
+    items: z.array(crudRowSchema).optional(),
+    page: z.number().optional(),
+    per_page: z.number().optional(),
+    total: z.number().optional(),
+  }),
+]);
 
 function unwrap<T>(result: { ok: true; data: T } | { ok: false; error: { message: string } }): T {
   if (!result.ok) throw new Error(result.error.message || 'Permintaan gagal diproses');
@@ -66,7 +77,10 @@ function unwrap<T>(result: { ok: true; data: T } | { ok: false; error: { message
 
 export async function listCrudRows(endpoint: string): Promise<CrudRow[]> {
   const result = await getJson(endpoint, crudListSchema);
-  return unwrap(result).data ?? [];
+  const payload = unwrap(result);
+  // Handle array responses (mis. /users), { data: [...] }, and { items: [...], page, ... }
+  if (Array.isArray(payload)) return payload;
+  return payload.data ?? payload.items ?? [];
 }
 
 export async function createCrudRow(endpoint: string, body: CrudRow): Promise<CrudRow> {
@@ -111,7 +125,7 @@ export function fieldPayload(fields: CrudField[], form: CrudRow, partial: boolea
       continue;
     }
 
-    if (field.type === 'number') {
+    if (field.type === 'number' || (field.type === 'select' && field.valueType === 'number')) {
       body[field.name] = Number(raw);
     } else if (field.type === 'json') {
       try {
@@ -165,11 +179,40 @@ export function toCrudOption(row: CrudRow): CrudOption {
     row.grade_code ??
     row.level_code ??
     row.office_code ??
+    row.identifier_type_code ??
     row.employee_number ??
-    row.category_code;
-  const name = row.name ?? row.rank_name ?? row.grade_name ?? row.level_name ?? row.full_name ?? row.category_name ?? row.position_range;
+    row.category_code ??
+    row.component_code ??
+    row.program_code ??
+    row.scheme_code ??
+    row.username ??
+    row.batch_code ??
+    row.loan_number ??
+    row.payslip_number ??
+    row.batch_number ??
+    row.order_number ??
+    row.component_code_snapshot ??
+    row.employee_code_snapshot;
+  const name =
+    row.name ??
+    row.rank_name ??
+    row.grade_name ??
+    row.level_name ??
+    row.full_name ??
+    row.scheme_name ??
+    row.category_name ??
+    row.component_name ??
+    row.program_name ??
+    row.period_code ??
+    row.identifier_last4 ??
+    row.account_number_last4 ??
+    row.position_range ??
+    row.roster_date ??
+    row.task_description ??
+    row.component_name_snapshot ??
+    row.employee_name_snapshot;
   const label = code && name ? `${code} - ${name}` : String(name ?? code ?? row.id ?? '');
-  return { value: String(row.id ?? ''), label };
+  return { value: String(row.id ?? row.id_user ?? ''), label };
 }
 
 export function toCrudOptions(rows: CrudRow[], labelFormatter?: (row: CrudRow) => string): CrudOption[] {

@@ -257,14 +257,14 @@ describe('CRUD Penetapan Gaji Pegawai', () => {
   const row = {
     id: 'asg-1',
     employee_id: 'emp-1',
-    pay_scheme_id: null,
-    grade_salary_id: null,
+    pay_scheme_id: 'scheme-1',
+    grade_salary_id: 'matrix-1',
     base_salary: 5000000,
     hourly_rate: null,
     daily_rate: null,
-    daily_rate_config_id: null,
+    daily_rate_config_id: 'drc-1',
     salary_source: 'MANUAL',
-    change_type: 'BARU',
+    change_type: 'INITIAL',
     decree_number: null,
     decree_date: null,
     approval_status: 'APPROVED',
@@ -281,7 +281,9 @@ describe('CRUD Penetapan Gaji Pegawai', () => {
       .mockResolvedValueOnce(jsonResponse({ data: [row] }))
       .mockResolvedValueOnce(jsonResponse({ data: [row] }))
       .mockResolvedValueOnce(jsonResponse({ ...row, id: 'asg-2', base_salary: 6000000 }, 201))
-      .mockResolvedValueOnce(jsonResponse({ ...row, base_salary: 5500000 }));
+      .mockResolvedValueOnce(
+        jsonResponse({ ...row, base_salary: 5500000, assignment_status: 'INACTIVE' }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     const repo = createPayrollAssignmentRepository();
@@ -289,8 +291,12 @@ describe('CRUD Penetapan Gaji Pegawai', () => {
     expect(listed[0]).toMatchObject({
       id: 'asg-1',
       employeeId: 'emp-1',
+      paySchemeId: 'scheme-1',
+      gradeSalaryId: 'matrix-1',
+      dailyRateConfigId: 'drc-1',
       baseSalary: 5000000,
       approvalStatus: 'APPROVED',
+      assignmentStatus: 'ACTIVE',
     });
 
     expect(await repo.get('asg-1')).toMatchObject({ id: 'asg-1' });
@@ -298,8 +304,11 @@ describe('CRUD Penetapan Gaji Pegawai', () => {
     const created = await repo.create({ ...listed[0]!, id: 'asg-2', baseSalary: 6000000 });
     expect(created).toMatchObject({ id: 'asg-2', baseSalary: 6000000 });
 
-    const updated = await repo.update('asg-1', { baseSalary: 5500000 });
-    expect(updated.baseSalary).toBe(5500000);
+    const updated = await repo.update('asg-1', {
+      baseSalary: 5500000,
+      assignmentStatus: 'INACTIVE',
+    });
+    expect(updated).toMatchObject({ baseSalary: 5500000, assignmentStatus: 'INACTIVE' });
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
@@ -311,20 +320,23 @@ describe('CRUD Penetapan Gaji Pegawai', () => {
       '/api/payroll/employee_pay_assignments',
       expect.objectContaining({ method: 'GET' }),
     );
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
-      '/api/payroll/employee_pay_assignments',
-      expect.objectContaining({
-        method: 'POST',
-        body: expect.stringContaining('"employee_id":"emp-1"'),
-      }),
-    );
+    const createCall = fetchMock.mock.calls[2]!;
+    expect(createCall[0]).toBe('/api/payroll/employee_pay_assignments');
+    expect(createCall[1]).toEqual(expect.objectContaining({ method: 'POST' }));
+    const createBody = JSON.parse(String(createCall[1]?.body));
+    expect(createBody).toMatchObject({
+      employee_id: 'emp-1',
+      pay_scheme_id: 'scheme-1',
+      grade_salary_id: 'matrix-1',
+      daily_rate_config_id: 'drc-1',
+      assignment_status: 'ACTIVE',
+    });
     expect(fetchMock).toHaveBeenNthCalledWith(
       4,
       '/api/payroll/employee_pay_assignments/asg-1',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ base_salary: 5500000 }),
+        body: JSON.stringify({ base_salary: 5500000, assignment_status: 'INACTIVE' }),
       }),
     );
   });
